@@ -6,12 +6,12 @@
  *   -> native messaging -> extension service worker -> chrome-pw -> real page
  *
  * What it does:
- *   1. Copies the extension into a temp directory? No — loads this repo directly.
+ *   1. Syncs the library into examples/extension (npm run ext:prepare).
  *   2. Creates a fresh Chrome profile under /tmp with a native-host manifest in
  *      <profile>/NativeMessagingHosts/ (per-profile host manifests; no write to
  *      the system Chrome directory needed).
- *   3. Launches Chrome for Testing with --load-extension, opens the side panel
- *      and enables the bridge through the extension's own message API.
+ *   3. Launches Chrome for Testing with --load-extension on examples/extension,
+ *      opens the side panel and enables the bridge through the extension API.
  *   4. Starts the MCP server, sends initialize / tools/list / tools/call
  *      (snapshot, fill, click, read_text) over stdio and checks results.
  *
@@ -31,9 +31,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EXTENSION_DIR, REPO_ROOT, prepareExtension } from './prepare-extension.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const EXT_DIR = realpathSync(resolve(here, '..'));
+prepareExtension({ quiet: true });
+const EXT_DIR = realpathSync(EXTENSION_DIR);
+const REPO = realpathSync(REPO_ROOT);
 const CHROME_PATH = process.env.CHROME_PATH;
 const PORT = Number(process.env.CDP_PORT ?? 9336);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,7 +70,7 @@ writeFileSync(
     {
       name: 'com.chromepw.bridge',
       description: 'chrome-pw MCP bridge native host (smoke test)',
-      path: join(EXT_DIR, 'mcp', 'native-host.js'),
+      path: join(REPO, 'mcp', 'native-host.js'),
       type: 'stdio',
       allowed_origins: [`chrome-extension://${extensionId}/`],
     },
@@ -137,7 +139,7 @@ try {
   if (!enabled?.connected) throw new Error('bridge did not connect (is the native host installed?)');
 
   // Start the MCP server over stdio.
-  mcp = spawn(process.execPath, [join(EXT_DIR, 'mcp', 'server.js')], {
+  mcp = spawn(process.execPath, [join(REPO, 'mcp', 'server.js')], {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const serverLog = [];

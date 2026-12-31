@@ -8,7 +8,7 @@
  * Note the manifest has NO "debugger" permission.
  */
 
-import { syncBridgeFromStorage, disconnectBridge, isBridgeConnected } from './src/ai/bridge.js';
+import { syncBridgeFromStorage, disconnectBridge, isBridgeConnected } from './vendor/chrome-pw/src/ai/bridge.js';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel

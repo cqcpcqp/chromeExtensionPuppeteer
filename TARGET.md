@@ -36,7 +36,7 @@
 
 1. **扩展开发者**：在自己的 MV3 扩展里 `import { attach, chromium } from 'chrome-pw'`，用 Playwright 风格的 `page.goto()`、`page.locator().click()` 操作当前 tab。
 2. **AI Agent / MCP 客户端**：通过 `chrome-pw/tools` 暴露的 `snapshot` + `ref` 工具协议操作页面；后续通过 native messaging 提供 MCP stdio 桥（见 ROADMAP）。
-3. **自己动手的自动化玩家**：加载本仓库为 unpacked 扩展，在 side panel 里试工具、跑自测（self-test），无需写代码。
+3. **自己动手的自动化玩家**：`npm run ext:prepare` 后加载 `examples/extension` 为 unpacked 扩展，在 side panel 里试工具、跑自测（self-test），无需写代码。
 
 ## 范围（v0.1）
 
@@ -46,7 +46,9 @@
 - **Page 层**：`goto` / `reload` / `goBack` / `goForward`、`url` / `title` / `content`、`evaluate`（函数形式）、`waitForLoadState` / `waitForSelector`、`screenshot`（可见区域，降级）、cookies、事件（close/load/domcontentloaded/console/pageerror/request/response/requestfailed）。
 - **Locator 层**：Playwright 风格的定位与自动等待：`click`、`fill`、`type` / `pressSequentially`、`press`、`hover`、`check` / `uncheck`、`selectOption`、`textContent` / `innerText` / `innerHTML`、`getAttribute`、`inputValue`、`isVisible` / `isEnabled` / `isChecked`、`count`、`first` / `last` / `nth`、`waitFor`、`boundingBox`、`scrollIntoViewIfNeeded`、`focus`。
 - **AI 工具层**：`snapshot()`（可访问性语义树 + 稳定 ref）、`ref` 定位、工具定义（JSON Schema，对齐 MCP `tools/list` 的 `{name, description, inputSchema}` 形态）与分发器 `callTool`。
-- **Demo 扩展**：MV3 side panel 操作台 + 自测页；无需写代码即可验证。
+- **Demo 扩展**：`examples/extension/`（MV3 side panel 操作台 + 自测页）；参考宿主，用于加载、自测与真实浏览器验证；不属于库本体。
+
+> 交付物划分：**两个库**（`src/` 自动化库、`src/ai/tools.js` + `mcp/` 的 AI 工具层/MCP 桥）+ 一个参考扩展（`examples/extension/`）。库无界面，需要运行在某个扩展宿主里。
 - **测试与文档**：Node 内置测试运行器 + jsdom 覆盖核心逻辑；可选真实 Chrome headless 自测；`CAPABILITIES.md` 由能力表生成/核对。
 
 ### 不做（明确非目标）

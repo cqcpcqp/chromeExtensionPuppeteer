@@ -149,6 +149,7 @@
 | 2026-12-31 | `mcp/framing.js` 不依赖 Node Buffer | 它同时被扩展 SW 加载；`Buffer` 在扩展环境不存在 |
 | 2026-12-31 | native host 安装用真实路径（realpath）算扩展 id | Chrome 用解析 symlink 后的路径哈希 |
 | 2026-12-31 | 整页截图走滚动+canvas 拼接，标注为实验 | 无 CDP 只有 captureVisibleTab，无法整页 |
+| 2026-12-31 | Demo 扩展拆到 `examples/extension/`，库留在 `src/` | 明确交付物是“库 + AI 工具层”，扩展只是参考宿主；宿主通过 `npm run ext:prepare` 同步库到 `vendor/` |
 
 ## P11 交付摘要（v0.2 候选）
 

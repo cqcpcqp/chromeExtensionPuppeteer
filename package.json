@@ -20,9 +20,10 @@
     "test": "node --test",
     "test:watch": "node --test --watch",
     "check": "node scripts/check-capabilities.js",
-    "serve": "python3 -m http.server 8899 --bind 127.0.0.1",
+    "serve": "python3 -m http.server 8899 --bind 127.0.0.1 --directory examples/extension",
     "install-mcp": "node scripts/install-mcp.mjs",
-    "mcp": "node mcp/server.js"
+    "mcp": "node mcp/server.js",
+    "ext:prepare": "node scripts/prepare-extension.mjs"
   },
   "engines": {
     "node": ">=20"

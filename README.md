@@ -2,11 +2,23 @@
 
 **不依赖 Chrome DevTools Protocol（`chrome.debugger`）的 Playwright 兼容子集库，运行在 Chrome 扩展里，并自带一层面向 AI Agent 的工具接口。**
 
-[![tests](https://img.shields.io/badge/tests-168%20passing-brightgreen)](#测试)
+[![tests](https://img.shields.io/badge/tests-175%20passing-brightgreen)](#测试)
 [![real chrome](https://img.shields.io/badge/real%20Chrome%20159-14%2F14%20selftest-brightgreen)](#真实-browser-smoke-测试)
 [![no debugger](https://img.shields.io/badge/chrome.debugger-not%20used-blue)](#为什么不用-cdp)
 
 ---
+
+## 交付物
+
+这个仓库主要产出**两个库**，另带一个用来演示和自测的参考扩展：
+
+| 产出 | 位置 | 说明 |
+|---|---|---|
+| **自动化库** `chrome-pw` | `src/` | Playwright 风格的无 CDP 子集；运行在 Chrome 扩展的 service worker / side panel / 任意扩展页面里 |
+| **AI 工具层 / MCP 桥** | `src/ai/tools.js` + `mcp/` | 15 个 MCP 形状的工具（`snapshot`/`click`/`fill`…）+ 可选的 stdio MCP server |
+| 参考扩展（Demo） | `examples/extension/` | 最小 MV3 宿主：side panel 操作台 + 自测页；用于加载、试用和真实浏览器验证 |
+
+**库本身不包含界面**，它需要运行在某个扩展宿主里；`examples/extension` 就是仓库自带的那一个。你也可以在自己的扩展里 `import` 这个库。
 
 ## 这是什么
 
@@ -55,20 +67,24 @@ console.log(await page.locator('#result').innerText());
 
 能力边界的完整清单：[CAPABILITIES.md](./CAPABILITIES.md)。项目目标与路线：[TARGET.md](./TARGET.md)、[ROADMAP.md](./ROADMAP.md)。
 
-## 安装与加载
+## 安装与加载（试用参考扩展）
+
+**库不需要构建**；参考扩展需要先把库同步进它的目录（Chrome 未打包扩展只能引用自己目录内的文件），然后作为 unpacked 扩展加载：
 
 ```bash
-# 克隆后即可直接加载为 unpacked 扩展（无需构建）
+npm run ext:prepare  # 把 src/ 和 mcp/framing.js 同步到 examples/extension/vendor/chrome-pw
 # 1. 打开 chrome://extensions → 开启“开发者模式” → “加载已解压的扩展程序”
-# 2. 选择本仓库根目录
+# 2. 选择 examples/extension 目录（不是仓库根目录）
 # 3. 点击扩展图标打开 side panel 操作台
 ```
+
+改了 `src/` 里的代码后重新跑 `npm run ext:prepare`，并在 `chrome://extensions` 里点一下扩展的刷新按钮。
 
 自测页需要通过本地 HTTP 提供（扩展页面 `chrome-extension://` 不允许被脚本注入）：
 
 ```bash
 npm install          # 仅测试需要（jsdom、puppeteer-core）
-npm run serve        # http://127.0.0.1:8899/ui/selftest.html
+npm run serve        # http://127.0.0.1:8899/ui/selftest.html（服务 examples/extension）
 ```
 
 在 side panel 的「自测」页点“运行自测”，会用真实 Chrome 走一遍核心链路。
@@ -143,11 +159,12 @@ mcp/server.js ── Unix socket ──▶ mcp/native-host.js（Chrome 启动的
 **安装（一次性）：**
 
 ```bash
+npm run ext:prepare          # 先把库同步进 examples/extension/vendor
 npm run install-mcp          # 写出 native messaging host 清单（Chrome 与 Chrome for Testing 两个目录都会尝试）
 # 或者只查看配置：
 npm run install-mcp -- --print-config
 
-# 重启 Chrome → 打开扩展 side panel → “MCP 桥” 标签 → 启用桥接
+# 重启 Chrome → 在 chrome://extensions 加载 examples/extension → 打开 side panel → “MCP 桥” 标签 → 启用桥接
 ```
 
 然后把脚本输出的 MCP 客户端配置加入 Claude Desktop / Cursor 等客户端（`mcpServers` 字段），例如：
@@ -270,16 +287,21 @@ mcp/
   server.js           MCP stdio server（JSON-RPC 2.0，tools/list + tools/call）
   native-host.js      Chrome native messaging host（stdio ↔ Unix socket）
   framing.js          native messaging 分帧与分块（浏览器/Node 通用）
-ui/
-  panel.html/css/js   side panel 操作台（API 操作台 / AI 工具 / MCP 桥 / 自测 / 日志）
-  selftest.html       自测页（通过 HTTP 访问）
-background.js         MV3 service worker（打开 side panel + 持有 MCP 桥端口）
-manifest.json         MV3，无 debugger 权限
+examples/
+  basic.js           库用法示例
+  ai-agent.js        AI 工具层示例
+  extension/         参考扩展（Demo 宿主，可作为独立目录加载）
+    manifest.json      MV3，无 debugger 权限
+    background.js     service worker：打开 side panel + 持有 MCP 桥端口
+    ui/               side panel 操作台（API 操作台 / AI 工具 / MCP 桥 / 自测 / 日志）
+    ui/selftest.html  自测页（通过 HTTP 访问）
+    vendor/chrome-pw/ 由 `npm run ext:prepare` 生成的库副本（gitignored）
 scripts/
-  check-capabilities.js  校验 CAPABILITIES.md 与能力注册表一致
-  smoke-real-chrome.mjs  真实 Chrome 自测（可选）
-  smoke-mcp-bridge.mjs   真实 Chrome + MCP 端到端测试（可选）
-  install-mcp.mjs       安装 native messaging host 清单
+  prepare-extension.mjs 把库同步到 examples/extension/vendor
+  check-capabilities.js 校验 CAPABILITIES.md 与能力注册表一致
+  smoke-real-chrome.mjs 真实 Chrome 自测（可选）
+  smoke-mcp-bridge.mjs  真实 Chrome + MCP 端到端测试（可选）
+  install-mcp.mjs      安装 native messaging host 清单
 tests/                Node 内置测试 + jsdom + fake chrome
 ```
 
@@ -290,7 +312,7 @@ tests/                Node 内置测试 + jsdom + fake chrome
 ## 测试
 
 ```bash
-npm test        # 168 个单元/集成测试（Node test runner + jsdom + fake chrome）
+npm test        # 175 个单元/集成测试（Node test runner + jsdom + fake chrome）
 npm run check   # 能力表与文档一致性
 ```
 
@@ -298,7 +320,8 @@ npm run check   # 能力表与文档一致性
 
 ```bash
 npx @puppeteer/browsers install chrome@stable --path /tmp/cft
-npm run serve &   # 提供自测页
+npm run serve &   # 提供自测页（服务 examples/extension）
+# smoke 脚本会自动执行 ext:prepare
 CHROME_PATH="/tmp/cft/chrome/mac_arm-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" \
   node scripts/smoke-real-chrome.mjs
 ```

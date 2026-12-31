@@ -1,14 +1,14 @@
 /**
  * chrome-pw side panel console.
  *
- * This is the demo UI only: all automation logic lives in src/ (imported here
- * as ES modules). The panel targets the active *web* tab of the current window;
+ * This is the demo UI only: all automation logic lives in src/ at the repo root
+ * (synced into ../vendor/chrome-pw by `npm run ext:prepare`). The panel targets the active *web* tab of the current window;
  * if the panel itself (or another extension page) is active, it falls back to
  * the most recently queried web tab.
  */
 
-import { Browser, attach } from '../src/index.js';
-import { listTools, callTool } from '../src/ai/tools.js';
+import { Browser, attach } from '../vendor/chrome-pw/src/index.js';
+import { listTools, callTool } from '../vendor/chrome-pw/src/ai/tools.js';
 
 const $ = (id) => document.getElementById(id);
 

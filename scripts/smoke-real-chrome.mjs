@@ -1,15 +1,16 @@
 /**
  * Real-browser smoke test (optional, not part of `npm test`).
  *
- * Loads this extension into Chrome for Testing via --load-extension, opens the
- * side panel, clicks "运行自测" and prints the result. This is the only test
- * that exercises the whole stack against a real Chrome (main-world injection,
- * webNavigation, tabs, captureVisibleTab, ...).
+ * Syncs the library into examples/extension, loads that demo extension into
+ * Chrome for Testing via --load-extension, opens the side panel, clicks
+ * "运行自测" and prints the result. This is the only test that exercises the
+ * whole stack against a real Chrome (main-world injection, webNavigation, tabs,
+ * captureVisibleTab, ...).
  *
  * Prerequisites:
  *   npx @puppeteer/browsers install chrome@stable --path /tmp/cft
  *   npm i -D puppeteer-core
- *   npm run serve   # serves ui/selftest.html at http://127.0.0.1:8899
+ *   npm run serve   # serves examples/extension/ui/selftest.html at :8899
  *
  * Usage:
  *   CHROME_PATH="/path/to/Google Chrome for Testing" node scripts/smoke-real-chrome.mjs
@@ -19,9 +20,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EXTENSION_DIR, prepareExtension } from './prepare-extension.mjs';
+
+prepareExtension({ quiet: true });
 
 const here = dirname(fileURLToPath(import.meta.url));
-const EXT_DIR = join(here, '..');
+void here;
+const EXT_DIR = EXTENSION_DIR;
 const CHROME_PATH = process.env.CHROME_PATH;
 const PORT = Number(process.env.CDP_PORT ?? 9335);
 

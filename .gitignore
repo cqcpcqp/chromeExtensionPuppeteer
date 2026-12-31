@@ -4,3 +4,4 @@ node_modules/
 coverage/
 *.log
 .npm-cache/
+examples/extension/vendor/

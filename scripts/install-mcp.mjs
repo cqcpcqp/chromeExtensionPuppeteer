@@ -15,8 +15,10 @@
  *   Chrome (Windows):       HKCU\Software\Google\Chrome\NativeMessagingHosts\com.chromepw.bridge (registry)
  *
  * The extension id is derived from the unpacked extension path: SHA-256 of the
- * absolute path, first 32 hex chars mapped to a-p. If you load the extension
- * from a different path, pass --ext-id or --ext-path explicitly.
+ * absolute path, first 32 hex chars mapped to a-p. The default extension path
+ * is examples/extension; if you load it from a different path, pass --ext-id or
+ * --ext-path explicitly. Run `npm run ext:prepare` first so the extension has
+ * the synced library in its vendor/ directory.
  */
 
 import { createHash } from 'node:crypto';
@@ -36,7 +38,8 @@ const value = (name, fallback) => {
 };
 
 // Chrome derives the unpacked extension id from the REAL path (symlinks resolved).
-let extPath = resolve(value('--ext-path', repoRoot));
+// The loadable unpacked extension lives under examples/extension.
+let extPath = resolve(value('--ext-path', resolve(repoRoot, 'examples', 'extension')));
 try {
   extPath = realpathSync(extPath);
 } catch {
@@ -154,7 +157,7 @@ if (!flag('--uninstall')) {
   console.log('\nMCP client config (add to Claude Desktop / Cursor / etc.):');
   console.log(JSON.stringify(clientConfig, null, 2));
   console.log('\nNext steps:');
-  console.log('  1. Restart Chrome after installing (or reload the extension).');
+  console.log('  1. Run `npm run ext:prepare`, load examples/extension as an unpacked extension, and restart Chrome.');
   console.log('  2. Open the extension side panel → “MCP 桥” tab → 启用桥接.');
   console.log('  3. Add the MCP client config above to your MCP client and start a session.');
   console.log('  Note: Chrome for Testing and regular Chrome have separate NativeMessagingHosts directories; both were written.');
