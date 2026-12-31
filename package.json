@@ -1,0 +1,25 @@
+{
+  "name": "chrome-pw",
+  "version": "0.1.0",
+  "description": "A no-CDP Playwright-compatible subset library for Chrome extensions, with an AI-oriented tool layer.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.js",
+    "./ai": "./src/ai/tools.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CAPABILITIES.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "check": "node scripts/check-capabilities.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

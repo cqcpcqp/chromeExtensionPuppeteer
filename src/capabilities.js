@@ -1,0 +1,91 @@
+/**
+ * Capability registry for chrome-pw.
+ *
+ * Every public API is listed here with its honest support status:
+ *   supported   - behaves as documented
+ *   degraded    - works, but with a documented behavioural difference (e.g. synthetic events)
+ *   planned     - on the roadmap, not implemented yet
+ *   unsupported - cannot be done without CDP; will throw UnsupportedError
+ *
+ * CAPABILITIES.md is generated from this file by `npm run check`.
+ */
+
+export const VERSION = '0.1.0';
+
+export const STATUS = Object.freeze({
+  SUPPORTED: 'supported',
+  DEGRADED: 'degraded',
+  PLANNED: 'planned',
+  UNSUPPORTED: 'unsupported',
+});
+
+const entry = (id, status, note) => ({ id, status, note });
+
+export const capabilities = [
+  // --- Browser / session ---
+  entry('browser.attach', STATUS.SUPPORTED, 'Connect to existing tabs; no debugger permission required'),
+  entry('browser.pages', STATUS.PLANNED, 'List page objects for tabs'),
+  entry('browser.newPage', STATUS.PLANNED, 'Create a new tab and return a Page'),
+  entry('browser.close', STATUS.UNSUPPORTED, 'Never closes the user browser; only disconnects the library'),
+  entry('browser.newContext', STATUS.UNSUPPORTED, 'Extensions share one browser profile'),
+
+  // --- Page navigation ---
+  entry('page.goto', STATUS.PLANNED, 'tabs.update + webNavigation lifecycle; networkidle is approximate'),
+  entry('page.reload', STATUS.PLANNED, 'tabs.reload'),
+  entry('page.goBack', STATUS.PLANNED, 'history.back() via injected script'),
+  entry('page.goForward', STATUS.PLANNED, 'history.forward() via injected script'),
+  entry('page.close', STATUS.PLANNED, 'chrome.tabs.remove'),
+
+  // --- Page content & evaluation ---
+  entry('page.url', STATUS.PLANNED, 'Read from tab/executed script'),
+  entry('page.title', STATUS.PLANNED, 'document.title'),
+  entry('page.content', STATUS.PLANNED, 'document.documentElement.outerHTML'),
+  entry('page.evaluate', STATUS.PLANNED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
+  entry('page.screenshot', STATUS.PLANNED, 'Visible area only via captureVisibleTab; degraded'),
+  entry('page.cookies', STATUS.PLANNED, 'chrome.cookies'),
+  entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; DNR rules are planned separately'),
+  entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers'),
+  entry('page.pdf', STATUS.UNSUPPORTED, 'No extension API equivalent'),
+
+  // --- Locator ---
+  entry('locator.click', STATUS.PLANNED, 'Synthetic click: isTrusted === false'),
+  entry('locator.fill', STATUS.PLANNED, 'Native setter + input/change events'),
+  entry('locator.type', STATUS.PLANNED, 'Synthetic keyboard events'),
+  entry('locator.textContent', STATUS.PLANNED, 'Read-only DOM text'),
+  entry('locator.waitFor', STATUS.PLANNED, 'MutationObserver + polling with timeout'),
+
+  // --- Events ---
+  entry('page.on.console', STATUS.PLANNED, 'Monitor injection + polling; pre-injection logs can be missed'),
+  entry('page.on.pageerror', STATUS.PLANNED, 'Monitor injection + polling'),
+  entry('page.on.request', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
+  entry('page.on.response', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
+  entry('page.on.close', STATUS.PLANNED, 'tabs.onRemoved'),
+
+  // --- AI tool layer ---
+  entry('ai.snapshot', STATUS.PLANNED, 'Accessibility-style semantic tree with refs'),
+  entry('ai.listTools', STATUS.PLANNED, 'MCP-shaped tool descriptions with JSON Schema'),
+  entry('ai.callTool', STATUS.PLANNED, 'Dispatch a tool call by name'),
+
+  // --- Network body & interception ---
+  entry('network.responseBody', STATUS.UNSUPPORTED, 'webRequest does not expose response bodies'),
+  entry('network.requestAbort', STATUS.UNSUPPORTED, 'MV3 webRequest blocking removed; DNR is rule-based only'),
+];
+
+const byId = new Map(capabilities.map((c) => [c.id, c]));
+
+/** Get the support status of a capability id. */
+export function getCapability(id) {
+  return byId.get(id);
+}
+
+/** Throw if a capability is explicitly unsupported. */
+export function assertSupported(id) {
+  const cap = byId.get(id);
+  if (cap && cap.status === STATUS.UNSUPPORTED) {
+    const error = new Error(`Unsupported capability: ${id} (${cap.note})`);
+    error.name = 'UnsupportedError';
+    error.code = 'UNSUPPORTED';
+    throw error;
+  }
+  return cap;
+}

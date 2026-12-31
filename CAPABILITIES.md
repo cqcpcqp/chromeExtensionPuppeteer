@@ -86,3 +86,10 @@
 - 不承诺“隐身/绕过反爬”；合成事件与普通自动化同样可被检测。
 - 不实现 Playwright Test Runner / trace / codegen / `expect` 断言库。
 - 不支持字符串 `evaluate`（除非未来接入 `chrome.userScripts` 且用户手动开启）。
+
+## 能力表（capability ids）
+
+实现侧以 `src/capabilities.js` 的 id 为准，`npm run check` 会核对文档是否覆盖：
+
+- 网络响应体：`network.responseBody` — ❌ webRequest 不提供响应体
+- 请求中止：`network.requestAbort` — ❌ MV3 已移除 webRequest blocking；DNR 仅规则式
