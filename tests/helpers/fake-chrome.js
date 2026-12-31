@@ -157,6 +157,20 @@ export function createFakeChrome(options = {}) {
     },
     cookiesStore: [],
 
+    // declarativeNetRequest fake: session rules only
+    declarativeNetRequest: {
+      async getSessionRules() {
+        return fake.sessionRules.map((r) => JSON.parse(JSON.stringify(r)));
+      },
+      async updateSessionRules({ removeRuleIds = [], addRules = [] }) {
+        const remove = new Set(removeRuleIds);
+        fake.sessionRules = fake.sessionRules.filter((r) => !remove.has(r.id));
+        for (const rule of addRules) fake.sessionRules.push(JSON.parse(JSON.stringify(rule)));
+        fake.calls.push(['dnr.updateSessionRules', { removeRuleIds, addRules }]);
+      },
+    },
+    sessionRules: [],
+
     // Test controls
     setManualNavigation(value) {
       manualNavigation = value;

@@ -43,8 +43,8 @@ export const capabilities = [
   entry('page.evaluate', STATUS.SUPPORTED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
   entry('page.screenshot', STATUS.DEGRADED, 'Visible area only via captureVisibleTab; degraded'),
   entry('page.cookies', STATUS.SUPPORTED, 'chrome.cookies'),
-  entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; DNR rules are planned separately'),
-  entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers'),
+  entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; use requestRules() (DNR rules) instead'),
+  entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers; use requestRules()'),
   entry('page.pdf', STATUS.UNSUPPORTED, 'No extension API equivalent'),
 
   // --- Locator ---
@@ -68,7 +68,10 @@ export const capabilities = [
 
   // --- Network body & interception ---
   entry('network.responseBody', STATUS.UNSUPPORTED, 'webRequest does not expose response bodies'),
-  entry('network.requestAbort', STATUS.UNSUPPORTED, 'MV3 webRequest blocking removed; DNR is rule-based only'),
+  entry('network.requestAbort', STATUS.UNSUPPORTED, 'MV3 webRequest blocking removed; use requestRules().block()'),
+  entry('page.requestRules.block', STATUS.SUPPORTED, 'DNR session rule scoped to the tab; declarative, not dynamic'),
+  entry('page.requestRules.redirect', STATUS.SUPPORTED, 'DNR redirect rule (url -> redirectUrl)'),
+  entry('page.requestRules.modifyHeaders', STATUS.SUPPORTED, 'DNR modifyHeaders for request/response headers (Chrome header whitelist applies)'),
 ];
 
 const byId = new Map(capabilities.map((c) => [c.id, c]));

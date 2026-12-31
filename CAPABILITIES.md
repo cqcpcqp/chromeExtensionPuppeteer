@@ -42,7 +42,8 @@
 | `screenshot()` | ◐ | 仅可见区域、需前台 |
 | `cookies()` / `addCookies()` / `clearCookies()` | ✅ | |
 | `on('close' / 'load' / 'domcontentloaded' / 'console' / 'pageerror' / 'request' / 'response' / 'requestfailed')` | ✅/◐ | 网络事件只读元数据；console 可能丢注入前日志 |
-| `setRequestInterception()` / `route()` / `unroute()` | ❌ | 无 CDP Fetch 域；后续用 DNR 做规则级拦截 |
+| `setRequestInterception()` / `route()` / `unroute()` | ❌ | 无 CDP Fetch 域；用 `requestRules()` 做**规则级**拦截 |
+| `requestRules().block/redirect/modifyHeaders()` | ✅ | DNR 会话规则，按 tab 限定；**声明式**，不是动态回调；Chrome 可修改 header 白名单限制 |
 | `pdf()` | ❌ | 扩展 API 无等价能力 |
 | `emulateMedia` / 设备模拟 / 地理位置 / 时区 | ❌ | 需 CDP Emulation 域 |
 | `dialog` 处理 | ❌/后续 | 无 CDP Page.javascriptDialogOpening；`alert/confirm` 可被页面脚本覆盖但不可靠 |
@@ -69,7 +70,7 @@
 |---|---|---|
 | `request.url()/method()/headers()`、`response.status()/headers()` | ✅ | 来自 webRequest details |
 | `response.text()/json()/body()` | ❌ | webRequest 不提供响应体 |
-| `request.abort()/continue()/respond()` | ❌ | 无 blocking；后续 DNR 规则预置 |
+| `request.abort()/continue()/respond()` | ❌ | 无 blocking；用 `requestRules().block()` 等规则替代 |
 | `requestfinished` 事件 | ✅ | 由 webRequest onCompleted 映射；无响应体 |
 
 ## AI 工具层

@@ -15,6 +15,7 @@ export { Page } from './page.js';
 export { Locator, ElementHandle } from './locator.js';
 export { Executor } from './executor.js';
 export { NetworkTracker } from './network.js';
+export { RequestRules } from './request-rules.js';
 export { EventEmitter } from './events.js';
 export {
   ChromePwError,

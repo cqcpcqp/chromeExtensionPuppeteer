@@ -8,6 +8,7 @@
  */
 
 import { EventEmitter } from './events.js';
+import { RequestRules } from './request-rules.js';
 import {
   ChromePwError,
   TimeoutError,
@@ -327,6 +328,19 @@ export class Page extends EventEmitter {
   }
 
   /**
+   * Rule-based request interception scoped to this tab (declarativeNetRequest).
+   * This is NOT page.route(): rules are declarative, evaluated by Chrome, and
+   * cannot inspect bodies or decide per request in JavaScript.
+   * @returns {RequestRules}
+   */
+  requestRules() {
+    if (!this._requestRules) {
+      this._requestRules = new RequestRules({ chrome: this.chrome, tabId: this.tabId });
+    }
+    return this._requestRules;
+  }
+
+  /**
    * Accessibility-style snapshot of the current page with refs (AI-friendly).
    * Refs are stable until the next snapshot or navigation; pass them back as
    * `page.locator('ref=e5')` or via the AI tools.
@@ -527,7 +541,7 @@ export class Page extends EventEmitter {
   }
 
   async route() {
-    throw new UnsupportedError('page.route', 'declarativeNetRequest cannot replace dynamic route handlers');
+    throw new UnsupportedError('page.route', 'declarativeNetRequest cannot replace dynamic route handlers; use page.requestRules()');
   }
 
   async pdf() {
