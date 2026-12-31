@@ -358,6 +358,37 @@ $('run-selftest').addEventListener('click', guard(async () => {
   await resolveTarget().catch(() => {});
 }));
 
+// ---------------------------------------------------------------------------
+// MCP bridge tab
+// ---------------------------------------------------------------------------
+
+async function bridgeMessage(action) {
+  return chrome.runtime.sendMessage({ type: 'chrome-pw:bridge', action });
+}
+
+async function refreshBridgeStatus() {
+  const status = await bridgeMessage('status');
+  const enabled = Boolean(status?.enabled);
+  const connected = Boolean(status?.connected);
+  show('mcp-result', `桥接开关: ${enabled ? '已启用' : '未启用'}\nnative host 连接: ${connected ? '已连接' : '未连接'}\n\n命令: npm run mcp  （由 MCP 客户端自动启动，无需手动运行）`);
+}
+
+$('mcp-enable').addEventListener('click', guard(async () => {
+  await bridgeMessage('enable');
+  await refreshBridgeStatus();
+  log('MCP 桥接已启用');
+}));
+
+$('mcp-disable').addEventListener('click', guard(async () => {
+  await bridgeMessage('disable');
+  await refreshBridgeStatus();
+  log('MCP 桥接已停用');
+}));
+
+$('mcp-status').addEventListener('click', guard(refreshBridgeStatus));
+
+refreshBridgeStatus().catch(() => {});
+
 $('clear-log').addEventListener('click', () => {
   $('log').textContent = '—';
 });

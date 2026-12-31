@@ -13,7 +13,8 @@
     "webRequest",
     "cookies",
     "storage",
-    "sidePanel"
+    "sidePanel",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "<all_urls>"

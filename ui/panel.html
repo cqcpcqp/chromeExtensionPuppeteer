@@ -30,6 +30,7 @@
     <button data-tab="console" class="active">API 操作台</button>
     <button data-tab="ai">AI 工具</button>
     <button data-tab="selftest">自测</button>
+    <button data-tab="mcp">MCP 桥</button>
     <button data-tab="log">日志</button>
   </nav>
 
@@ -86,6 +87,19 @@
       </p>
       <button id="run-selftest">运行自测</button>
       <pre class="result" id="selftest-result">—</pre>
+    </section>
+
+    <section id="pane-mcp" class="pane">
+      <p class="hint">
+        把 chrome-pw 的工具通过 native messaging 暴露给任意 MCP 客户端（Claude Desktop / Cursor 等）。
+        先安装 native host：<code>npm run install-mcp</code>，再点“启用桥接”。首次使用需重启 Chrome。
+      </p>
+      <div class="row">
+        <button id="mcp-enable">启用桥接</button>
+        <button id="mcp-disable">停用</button>
+        <button id="mcp-status">刷新状态</button>
+      </div>
+      <pre class="result" id="mcp-result">—</pre>
     </section>
 
     <section id="pane-log" class="pane">
