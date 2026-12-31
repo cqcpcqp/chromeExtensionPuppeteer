@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>chrome-pw 操作台</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>chrome-pw</strong>
+      <span class="badge">no-CDP</span>
+    </div>
+    <div class="tab-info">
+      <span id="tab-id">tab: –</span>
+      <button id="refresh-target" title="刷新当前标签页信息">↻</button>
+    </div>
+  </header>
+
+  <section class="url-row">
+    <input id="url" type="text" placeholder="https://example.com" />
+    <button id="goto">Go</button>
+    <button id="reload" title="刷新">⟳</button>
+    <button id="back" title="后退">←</button>
+    <button id="forward" title="前进">→</button>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="console" class="active">API 操作台</button>
+    <button data-tab="ai">AI 工具</button>
+    <button data-tab="selftest">自测</button>
+    <button data-tab="log">日志</button>
+  </nav>
+
+  <main>
+    <section id="pane-console" class="pane active">
+      <div class="row">
+        <input id="selector" type="text" placeholder="选择器：CSS / text= / role=button[name='…']" value="#greet" />
+        <button id="probe">解析</button>
+      </div>
+      <div class="row">
+        <button id="click">click</button>
+        <button id="fill">fill</button>
+        <button id="type">type</button>
+        <button id="check">check</button>
+        <button id="select">selectOption</button>
+        <button id="text">textContent</button>
+        <button id="visible">isVisible</button>
+        <button id="count">count</button>
+      </div>
+      <div class="row">
+        <input id="value" type="text" placeholder="fill/type 的文本，或 select 的值" />
+        <button id="eval">evaluate</button>
+      </div>
+      <div class="row">
+        <input id="eval-expr" type="text" placeholder="() => document.querySelector('#result').textContent" value="() => document.title" />
+        <button id="eval-run">执行</button>
+        <button id="shot">截图</button>
+      </div>
+      <div class="result" id="console-result">—</div>
+    </section>
+
+    <section id="pane-ai" class="pane">
+      <div class="row">
+        <button id="ai-snapshot">snapshot</button>
+        <button id="ai-list">listTools</button>
+        <button id="ai-tabs">tabs</button>
+        <button id="ai-url">get_url</button>
+      </div>
+      <div class="row">
+        <span class="pill">tool</span>
+        <select id="ai-tool"></select>
+      </div>
+      <textarea id="ai-args" rows="3" placeholder='{"ref":"e1"}'>{}</textarea>
+      <button id="ai-run">callTool</button>
+      <pre class="result" id="ai-result">—</pre>
+    </section>
+
+    <section id="pane-selftest" class="pane">
+      <p class="hint">
+        自测页需通过本地 HTTP 服务提供（扩展页面不允许被注入脚本）。在仓库根目录运行
+        <code>npm run serve</code>（等价于 <code>python3 -m http.server 8899</code>），
+        再点“运行自测”。自测会新开标签页访问
+        <code>http://127.0.0.1:8899/ui/selftest.html</code>。
+      </p>
+      <button id="run-selftest">运行自测</button>
+      <pre class="result" id="selftest-result">—</pre>
+    </section>
+
+    <section id="pane-log" class="pane">
+      <button id="clear-log">清空</button>
+      <pre class="result" id="log">—</pre>
+    </section>
+  </main>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

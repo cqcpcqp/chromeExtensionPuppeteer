@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>chrome-pw self-test page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; max-width: 720px; }
+    label { display: block; margin: 12px 0 4px; }
+    input, select { padding: 6px; width: 260px; }
+    button { padding: 6px 14px; margin: 8px 8px 8px 0; }
+    #result { margin-top: 16px; padding: 12px; background: #f3f3f3; border-radius: 6px; min-height: 24px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>chrome-pw self-test page</h1>
+  <p>Use the side panel to run the built-in checks against this page.</p>
+
+  <label for="name">Name</label>
+  <input id="name" name="name" placeholder="Your name" />
+
+  <label for="agree"><input id="agree" type="checkbox" /> I agree</label>
+
+  <label for="pick">Pick one</label>
+  <select id="pick">
+    <option value="one">One</option>
+    <option value="two">Two</option>
+  </select>
+
+  <div>
+    <button id="greet" type="button">Greet</button>
+    <button id="fail" type="button">Throw a page error</button>
+  </div>
+
+  <div id="result" role="status">Ready</div>
+  <div id="secret" class="hidden">Hidden text</div>
+
+  <script>
+    document.getElementById('greet').addEventListener('click', () => {
+      const name = document.getElementById('name').value || 'stranger';
+      const picked = document.getElementById('pick').value;
+      const agreed = document.getElementById('agree').checked;
+      document.getElementById('result').textContent =
+        'Hello ' + name + ' (' + picked + (agreed ? ', agreed' : '') + ')';
+      console.log('[selftest] greeted', name, picked, agreed);
+    });
+    document.getElementById('fail').addEventListener('click', () => {
+      setTimeout(() => { throw new Error('selftest page error'); }, 0);
+    });
+  </script>
+</body>
+</html>

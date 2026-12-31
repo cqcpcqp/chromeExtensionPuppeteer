@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "chrome-pw — no-CDP Playwright subset",
+  "short_name": "chrome-pw",
+  "version": "0.1.0",
+  "description": "Playwright-compatible subset for Chrome extensions without chrome.debugger (CDP), plus an AI tool layer.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "webNavigation",
+    "webRequest",
+    "cookies",
+    "storage",
+    "sidePanel"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open chrome-pw panel"
+  },
+  "side_panel": {
+    "default_path": "ui/panel.html"
+  }
+}

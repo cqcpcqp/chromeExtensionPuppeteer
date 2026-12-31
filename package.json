@@ -17,12 +17,14 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "check": "node scripts/check-capabilities.js"
+    "check": "node scripts/check-capabilities.js",
+    "serve": "python3 -m http.server 8899 --bind 127.0.0.1"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "puppeteer-core": "^26.3.0"
   }
 }
