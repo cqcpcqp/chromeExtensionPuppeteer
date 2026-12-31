@@ -52,6 +52,8 @@ export async function pageEntry(op, payload = {}) {
   // ---------------------------------------------------------------------------
   function isVisible(el) {
     if (!el || !el.isConnected) return false;
+    if (el.hidden) return false;
+    if (el.closest && el.closest('[hidden]')) return false;
     const style = getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
     if (parseFloat(style.opacity) === 0) return false;
@@ -121,26 +123,53 @@ export async function pageEntry(op, payload = {}) {
   function implicitRole(el) {
     const tag = el.tagName.toLowerCase();
     if (tag === 'a' && el.hasAttribute('href')) return 'link';
+    if (tag === 'area' && el.hasAttribute('href')) return 'link';
     if (tag === 'button') return 'button';
     if (tag === 'textarea') return 'textbox';
-    if (tag === 'select') return 'combobox';
+    if (tag === 'select') return el.multiple ? 'listbox' : 'combobox';
     if (tag === 'input') {
       const type = (el.getAttribute('type') || 'text').toLowerCase();
       if (type === 'checkbox') return 'checkbox';
       if (type === 'radio') return 'radio';
-      if (type === 'submit' || type === 'button' || type === 'reset') return 'button';
+      if (type === 'submit' || type === 'button' || type === 'reset' || type === 'image') return 'button';
       if (type === 'range') return 'slider';
+      if (type === 'number') return 'spinbutton';
+      if (type === 'search') return 'searchbox';
       if (type === 'file') return 'button';
+      if (type === 'hidden') return '';
       return 'textbox';
     }
     if (/^h[1-6]$/.test(tag)) return 'heading';
-    if (tag === 'img') return 'img';
+    if (tag === 'img') return el.getAttribute('alt') === '' ? 'presentation' : 'img';
     if (tag === 'nav') return 'navigation';
     if (tag === 'main') return 'main';
+    if (tag === 'aside') return 'complementary';
+    if (tag === 'article') return 'article';
+    if (tag === 'section') return el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') ? 'region' : '';
+    if (tag === 'header') return el.closest('article,aside,main,nav,section') ? '' : 'banner';
+    if (tag === 'footer') return el.closest('article,aside,main,nav,section') ? '' : 'contentinfo';
     if (tag === 'ul' || tag === 'ol') return 'list';
     if (tag === 'li') return 'listitem';
+    if (tag === 'dl') return 'list';
+    if (tag === 'dt') return 'term';
+    if (tag === 'dd') return 'definition';
     if (tag === 'table') return 'table';
+    if (tag === 'thead' || tag === 'tbody' || tag === 'tfoot') return 'rowgroup';
+    if (tag === 'tr') return 'row';
+    if (tag === 'th') return 'columnheader';
+    if (tag === 'td') return 'cell';
     if (tag === 'summary') return 'button';
+    if (tag === 'details') return 'group';
+    if (tag === 'dialog') return 'dialog';
+    if (tag === 'fieldset') return 'group';
+    if (tag === 'legend') return '';
+    if (tag === 'figure') return 'figure';
+    if (tag === 'progress') return 'progressbar';
+    if (tag === 'meter') return 'meter';
+    if (tag === 'output') return 'status';
+    if (tag === 'iframe') return 'iframe';
+    if (tag === 'video') return el.hasAttribute('controls') ? 'video' : '';
+    if (tag === 'audio') return el.hasAttribute('controls') ? 'audio' : '';
     return '';
   }
 
@@ -182,10 +211,37 @@ export async function pageEntry(op, payload = {}) {
     // (button, link, heading, ...), but not for form fields: for those, an
     // unlabeled control should report an empty name rather than its options
     // or surrounding text.
+    // <input type=submit|button|reset> uses its value attribute as the name.
+    if (el.tagName === 'INPUT') {
+      const type = (el.getAttribute('type') || '').toLowerCase();
+      if (['submit', 'button', 'reset'].includes(type)) {
+        const value = el.getAttribute('value');
+        if (value) return value.trim().slice(0, 120);
+      }
+    }
+    // <details> is named by its <summary>, not by its entire content.
+    if (el.tagName === 'DETAILS') {
+      const summary = el.querySelector('summary');
+      if (summary) return textOf(summary).slice(0, 120);
+      return '';
+    }
+    // <img> nested inside a control contributes its alt text.
+    if (el.tagName !== 'IMG') {
+      const img = el.querySelector?.('img[alt]');
+      if (img && img.getAttribute('alt')) {
+        const t = img.getAttribute('alt').trim();
+        if (t) return t.slice(0, 120);
+      }
+    }
+
     const role = roleOf(el);
     const nameFromContent = role === 'button' || role === 'link' || role === 'heading'
       || role === 'listitem' || role === 'option' || role === 'tab' || role === 'menuitem'
-      || role === 'checkbox' || role === 'radio' || role === '';
+      || role === 'checkbox' || role === 'radio' || role === 'switch' || role === 'treeitem'
+      || role === 'cell' || role === 'columnheader' || role === 'rowheader' || role === 'tooltip'
+      || role === 'status' || role === 'alert' || role === 'term' || role === 'definition'
+      || role === 'figure' || role === 'dialog' || role === 'region'
+      || role === 'article' || role === 'presentation' || role === '';
     return nameFromContent ? textOf(el).slice(0, 120) : '';
   }
 
@@ -534,9 +590,13 @@ export async function pageEntry(op, payload = {}) {
     const seen = new Set();
 
     const SELECTOR = [
-      'a[href]', 'button', 'input', 'select', 'textarea', 'summary', '[role]',
+      'a[href]', 'area[href]', 'button', 'input', 'select', 'textarea', 'summary', '[role]',
       '[contenteditable="true"]', '[tabindex]', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'img[alt]', '[aria-label]', '[aria-labelledby]',
+      'img[alt]', '[aria-label]', '[aria-labelledby]', 'label', 'details', 'dialog',
+      'progress', 'meter', 'output', 'iframe', 'video[controls]', 'audio[controls]',
+      'nav', 'main', 'aside', 'article', 'section[aria-label]', 'section[aria-labelledby]',
+      'header', 'footer', 'table', 'tr', 'th', 'td', 'fieldset', 'legend', 'dl', 'dt', 'dd',
+      'figure', 'figcaption',
     ].join(',');
 
     const candidates = [...document.querySelectorAll(SELECTOR)];
@@ -546,7 +606,12 @@ export async function pageEntry(op, payload = {}) {
       if (seen.has(el)) continue;
       seen.add(el);
       if (!isVisible(el)) continue;
+      // Elements hidden from assistive tech are not actionable.
+      if (el.closest('[aria-hidden="true"]')) continue;
       const role = roleOf(el) || 'generic';
+      // <label> is not an interactive element; its text is already used as the
+      // accessible name of the labelled control.
+      if (el.tagName === 'LABEL') continue;
       const name = accessibleName(el);
       if (!role && !name) continue;
       const ref = `e${++state.refCounter}`;
@@ -557,14 +622,34 @@ export async function pageEntry(op, payload = {}) {
         if (m) flags.push(`level=${m[1]}`);
       }
       if (el.disabled) flags.push('disabled');
-      if (role === 'checkbox' || role === 'radio') flags.push(`checked=${isChecked(el) ? 'true' : 'false'}`);
+      if (el.getAttribute('aria-disabled') === 'true') flags.push('disabled');
+      if (role === 'checkbox' || role === 'radio' || role === 'switch') flags.push(`checked=${isChecked(el) ? 'true' : 'false'}`);
+      if (el.getAttribute('aria-checked') !== null && role !== 'checkbox' && role !== 'radio' && role !== 'switch') {
+        flags.push(`checked=${el.getAttribute('aria-checked')}`);
+      }
       if (el.getAttribute('aria-expanded') !== null) flags.push(`expanded=${el.getAttribute('aria-expanded')}`);
+      if (el.getAttribute('aria-pressed') !== null) flags.push(`pressed=${el.getAttribute('aria-pressed')}`);
       if (el.getAttribute('aria-selected') !== null) flags.push(`selected=${el.getAttribute('aria-selected')}`);
+      if (el.getAttribute('aria-current') !== null) flags.push(`current=${el.getAttribute('aria-current')}`);
       if (el.required || el.getAttribute('aria-required') === 'true') flags.push('required');
       if (el.readOnly || el.getAttribute('aria-readonly') === 'true') flags.push('readonly');
       if (el.getAttribute('aria-invalid') === 'true') flags.push('invalid');
-      if (el.value !== undefined && el.value !== '' && (role === 'textbox' || role === 'combobox' || role === 'slider')) {
+      if (el.getAttribute('aria-busy') === 'true') flags.push('busy');
+      if (el.getAttribute('aria-hidden') === 'true') flags.push('aria-hidden');
+      if (el.multiple) flags.push('multiple');
+      if (role === 'heading' && el.getAttribute('aria-level')) flags.push(`level=${el.getAttribute('aria-level')}`);
+      if ((role === 'progressbar' || role === 'meter' || role === 'slider' || role === 'spinbutton') && el.getAttribute('aria-valuenow') !== null) {
+        flags.push(`valuenow=${el.getAttribute('aria-valuenow')}`);
+      }
+      if (role === 'progressbar' || role === 'meter') {
+        if (el.hasAttribute('value')) flags.push(`valuenow=${el.getAttribute('value')}`);
+        if (el.hasAttribute('max')) flags.push(`valuemax=${el.getAttribute('max')}`);
+      }
+      if (el.value !== undefined && el.value !== '' && (role === 'textbox' || role === 'combobox' || role === 'slider' || role === 'searchbox')) {
         flags.push(`value=${JSON.stringify(String(el.value).slice(0, 60))}`);
+      }
+      if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio') && el.checked) {
+        // checked flag already covers this
       }
       const label = name ? ` ${JSON.stringify(name)}` : '';
       const flagText = flags.length ? ` [${flags.join(', ')}]` : '';
