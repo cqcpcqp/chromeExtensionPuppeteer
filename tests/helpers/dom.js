@@ -10,7 +10,7 @@ export function setupDom(html = '<!doctype html><html><body></body></html>', url
   // Reset the page runtime state so each jsdom window behaves like a fresh realm.
   delete globalThis[Symbol.for('chrome-pw.state')];
 
-  const dom = new JSDOM(html, { url, pretendToBeVisual: true });
+  const dom = new JSDOM(html, { url, pretendToBeVisual: true, runScripts: 'dangerously' });
 
   // jsdom does not implement layout; give elements a non-zero box so
   // visibility checks work predictably in tests.

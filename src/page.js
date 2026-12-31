@@ -320,6 +320,17 @@ export class Page extends EventEmitter {
     return result;
   }
 
+  /**
+   * Accessibility-style snapshot of the current page with refs (AI-friendly).
+   * Refs are stable until the next snapshot or navigation; pass them back as
+   * `page.locator('ref=e5')` or via the AI tools.
+   * @param {{ maxElements?: number }} [options]
+   */
+  async snapshot(options = {}) {
+    this._assertOpen();
+    return this._executor.snapshot(this.tabId, { maxElements: options.maxElements ?? 300 });
+  }
+
   /** Playwright-style locator (implemented in locator.js). */
   locator(selector, options = {}) {
     this._assertOpen();

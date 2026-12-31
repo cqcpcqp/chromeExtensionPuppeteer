@@ -62,9 +62,9 @@ export const capabilities = [
   entry('page.on.close', STATUS.SUPPORTED, 'tabs.onRemoved'),
 
   // --- AI tool layer ---
-  entry('ai.snapshot', STATUS.PLANNED, 'Accessibility-style semantic tree with refs'),
-  entry('ai.listTools', STATUS.PLANNED, 'MCP-shaped tool descriptions with JSON Schema'),
-  entry('ai.callTool', STATUS.PLANNED, 'Dispatch a tool call by name'),
+  entry('ai.snapshot', STATUS.SUPPORTED, 'Accessibility-style semantic tree with refs'),
+  entry('ai.listTools', STATUS.SUPPORTED, 'MCP-shaped tool descriptions with JSON Schema'),
+  entry('ai.callTool', STATUS.SUPPORTED, 'Dispatch a tool call by name'),
 
   // --- Network body & interception ---
   entry('network.responseBody', STATUS.UNSUPPORTED, 'webRequest does not expose response bodies'),

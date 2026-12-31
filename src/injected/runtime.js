@@ -573,6 +573,33 @@ export async function pageEntry(op, payload = {}) {
       count++;
     }
 
+    // Text nodes: short visible text from blocks that are not already
+    // represented as interactive elements. Agents need page text to reason
+    // about state, but the tree must stay compact.
+    const textNodes = [];
+    // 4 === NodeFilter.SHOW_TEXT; avoids relying on a NodeFilter global.
+    const walker = document.createTreeWalker(document.body || document.documentElement, 4);
+    let node;
+    while ((node = walker.nextNode())) {
+      const raw = node.nodeValue || '';
+      const text = raw.replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      const parent = node.parentElement;
+      if (!parent) continue;
+      if (parent.closest('script,style,noscript,select,option')) continue;
+      if (!isVisible(parent)) continue;
+      // Skip text already represented inside an interactive control's name.
+      if (parent.closest('button,a[href],[role=button],[role=link],[role=tab],[role=option]')) continue;
+      if (text.length > 200) continue;
+      if (textNodes.some((t) => t.text.includes(text) || text.includes(t.text))) continue;
+      textNodes.push({ text, parent });
+      if (textNodes.length >= 120) break;
+    }
+    for (const { text } of textNodes) {
+      if (lines.some((line) => line.endsWith(` ${JSON.stringify(text)}`) || line.includes(` ${JSON.stringify(text)} [`))) continue;
+      lines.push(`- text: ${text}`);
+    }
+
     const header = `url: ${location.href}`;
     const tree = `${header}\ntitle: ${document.title}\n${lines.join('\n')}`;
     return {
