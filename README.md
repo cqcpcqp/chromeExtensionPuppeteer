@@ -98,7 +98,7 @@ await browser.disconnect();
 
 ### 2. 作为 AI Agent 的工具层
 
-工具定义遵循 MCP 的 `{ name, description, inputSchema }` 形状，返回 MCP 风格的 `{ content, isError }`，后续可机械地包成 MCP stdio server（见 ROADMAP P11）。
+工具定义遵循 MCP 的 `{ name, description, inputSchema }` 形状，返回 MCP 风格的 `{ content, isError }`。**已经内置 MCP stdio 桥**，可被 Claude Desktop / Cursor 等任意 MCP 客户端直接调用（见下一节）。
 
 ```js
 const ctx = createToolContext({ page, browser });
@@ -124,6 +124,73 @@ await ctx.callTool('snapshot', {});   // 重新取快照，ref 会重新分配
 - ref 是**当次快照**的临时句柄，导航或新快照后会重新分配；失效时工具返回 `ERROR[NOT_ACTIONABLE]`，不会挂起。
 - 点击/输入是**合成事件**（`isTrusted=false`）。遇到拒绝合成事件的站点，应在结果里说明，而不是盲目重试。
 - `evaluate` 只接受**函数表达式**（如 `() => document.title`），不支持字符串 `eval`。
+
+### 3. 通过 MCP 桥让 AI 客户端直接操控浏览器
+
+```
+MCP 客户端（Claude Desktop / Cursor …）
+   │  stdio: JSON-RPC 2.0
+   ▼
+mcp/server.js ── Unix socket ──▶ mcp/native-host.js（Chrome 启动的 native host）
+                                     │ native messaging
+                                     ▼
+                                 扩展 service worker（src/ai/bridge.js）
+                                     │ chrome-pw + AI 工具层
+                                     ▼
+                                 用户真实的 Chrome 标签页（无 CDP）
+```
+
+**安装（一次性）：**
+
+```bash
+npm run install-mcp          # 写出 native messaging host 清单（Chrome 与 Chrome for Testing 两个目录都会尝试）
+# 或者只查看配置：
+npm run install-mcp -- --print-config
+
+# 重启 Chrome → 打开扩展 side panel → “MCP 桥” 标签 → 启用桥接
+```
+
+然后把脚本输出的 MCP 客户端配置加入 Claude Desktop / Cursor 等客户端（`mcpServers` 字段），例如：
+
+```json
+{
+  "mcpServers": {
+    "chrome-pw": { "command": "node", "args": ["/path/to/chrome-pw/mcp/server.js"] }
+  }
+}
+```
+
+**要点：**
+
+- 只有扩展的 service worker 持有 native messaging 端口；side panel 只发消息控制开关，避免多端口争抢。
+- native host 会在 MCP server 启动前重试连接；bridge 开启后通过 20s 心跳保持 SW 存活。
+- 扩展 id 由未打包目录的**真实路径**（`realpath`）哈希得出；若你把扩展复制到别的路径加载，用 `npm run install-mcp -- --ext-path /path` 重新安装。
+- 装好 native host 后**需要重启 Chrome**（native host 清单在启动时读取）。
+- 工具变更类操作（click/fill/navigate…）后，server 会自动附带一份新的页面快照，模型无需再手动调用；可用参数 `__noSnapshot: true` 关闭。
+- 真实端到端（Chrome 159 + MCP stdio）已经验证：`initialize → tools/list(15) → snapshot → fill → click → read_text`。
+
+### 4. 请求规则（declarativeNetRequest）与 iframe
+
+```js
+// 规则级网络拦截：按 tab 生效的 DNR 会话规则（不是 page.route()！）
+const rules = page.requestRules();
+await rules.block('*/ads/*');
+await rules.redirect('||cdn.example.com^', 'https://self.example.com/asset.js');
+await rules.modifyHeaders('||api.example.com^', {
+  requestHeaders: { 'User-Agent': 'chrome-pw', 'X-Remove': null }, // null = remove
+  responseHeaders: { 'Access-Control-Allow-Origin': '*' },
+});
+await rules.clear();
+
+// iframe / frame 级操作
+for (const frame of page.frames()) console.log(frame.frameId, await frame.url().catch(() => '?'));
+const embed = page.frame({ url: /embed\.example/ }) ?? await page.waitForFrame({ url: /embed\.example/ });
+await embed.locator('button').click();
+console.log(await embed.evaluate(() => document.title));
+const snap = await embed.snapshot();
+```
+
+DNR 是**声明式**规则：能 block / redirect / 改请求与响应头，但无法读 body、无法按当前页面状态逐请求动态决策；`page.route()` / `setRequestInterception()` 仍然明确抛 `UnsupportedError`。
 
 ## API 速览
 
@@ -156,6 +223,9 @@ await ctx.callTool('snapshot', {});   // 重新取快照，ref 会重新分配
 | `on('console' / 'pageerror')` | ◐ | 监控注入 + 轮询，可能丢注入前的日志 |
 | `on('request' / 'response' / 'requestfinished' / 'requestfailed')` | ✅ | 只读元数据；`response.text()` 等抛 `UnsupportedError` |
 | `on('close')` | ✅ | |
+| `requestRules()` | ✅ | DNR 会话规则：`block` / `redirect` / `modifyHeaders` / `list` / `remove` / `clear`，按 tab 限定 |
+| `frames()` / `frame({frameId|url})` / `mainFrame()` / `waitForFrame()` / `frameLocator()` | ✅/◐ | iframe 支持，见 CAPABILITIES.md |
+| `waitForTimeout(ms)` | ✅ | |
 | `setRequestInterception` / `route` / `pdf` | ❌ | 抛 `UnsupportedError` |
 
 ### Locator
@@ -190,14 +260,25 @@ src/
   errors.js           错误类型
   capabilities.js     能力注册表（supported/degraded/planned/unsupported）
   ai/tools.js         AI 工具层（listTools / callTool / createToolContext）
+  ai/bridge.js        service worker 侧的 native messaging 桥
+  request-rules.js    DNR 规则式请求拦截
+  frames.js           webNavigation frame 拓扑跟踪
+  frame.js            Frame 包装（locator / evaluate / snapshot / goto）
+  fullpage.js         整页截图规划 + canvas 拼接（实验）
+mcp/
+  server.js           MCP stdio server（JSON-RPC 2.0，tools/list + tools/call）
+  native-host.js      Chrome native messaging host（stdio ↔ Unix socket）
+  framing.js          native messaging 分帧与分块（浏览器/Node 通用）
 ui/
-  panel.html/css/js   side panel 操作台（API 操作台 / AI 工具 / 自测 / 日志）
+  panel.html/css/js   side panel 操作台（API 操作台 / AI 工具 / MCP 桥 / 自测 / 日志）
   selftest.html       自测页（通过 HTTP 访问）
-background.js         MV3 service worker（仅负责打开 side panel）
+background.js         MV3 service worker（打开 side panel + 持有 MCP 桥端口）
 manifest.json         MV3，无 debugger 权限
 scripts/
   check-capabilities.js  校验 CAPABILITIES.md 与能力注册表一致
   smoke-real-chrome.mjs  真实 Chrome 自测（可选）
+  smoke-mcp-bridge.mjs   真实 Chrome + MCP 端到端测试（可选）
+  install-mcp.mjs       安装 native messaging host 清单
 tests/                Node 内置测试 + jsdom + fake chrome
 ```
 
@@ -223,18 +304,29 @@ CHROME_PATH="/tmp/cft/chrome/mac_arm-*/chrome-mac-arm64/Google Chrome for Testin
 
 在 Chrome 159 上实测：**14/14**（title/content/fill/check/selectOption/click+textContent/text=/role=/pageerror 事件/snapshot+ref/AI ref 填写/screenshot/evaluate/UnsupportedError）。
 
+MCP 桥的真实端到端测试（会启动 Chrome、扩展、native host、MCP server）：
+
+```bash
+npm run serve &   # 提供自测页
+CHROME_PATH="..." node scripts/smoke-mcp-bridge.mjs
+```
+
+在 Chrome 159 上实测：`initialize → tools/list(15) → snapshot → fill → click → read_text` 全部通过，`read_text` 返回 `Hello MCP User (one)`。
+
 ## 已知限制（请务必阅读）
 
 - **合成输入**：`isTrusted === false`；部分站点/框架会拒绝。React/Vue 受控输入通过 native setter + `input` 事件适配，多数能工作。
-- **仅可见区截图**：非整页，需窗口前台，约 2 次/秒。
-- **无响应体**：`webRequest` 只给元数据；DNR 规则拦截在后续路线图（P11）。
-- **无动态请求拦截**：`page.route()` / `setRequestInterception()` 不支持。
+- **截图**：`screenshot()` 只截可见区，需窗口前台，约 2 次/秒；`screenshot({fullPage:true})` 是实验性的滚动拼接：`fixed/sticky` 元素会重复、慢、仅 PNG、必须在扩展页面（不是 SW）里运行。
+- **无响应体**：`webRequest` 只给元数据。
+- **无动态请求拦截**：`page.route()` / `setRequestInterception()` 不支持；只有 DNR 声明式规则（`page.requestRules()`）。
 - **网络事件只读**：`request.abort/continue/respond` 抛 `UnsupportedError`。
 - **页面主世界限制**：注入脚本是无闭包的序列化函数；只能传可序列化参数；返回值必须可序列化。
-- **iframe**：runtime 支持 `frameId`（Executor），但目前 `Page` 尚未暴露完整的 frame API（后续）。
+- **iframe**：支持 `frames()/frame()/waitForFrame()/frameLocator()` 与 frame 级 `locator/evaluate/snapshot/goto`；`frameLocator(selector)` 对多个/嵌套 iframe 仅按“最后出现的子 frame”近似，建议用 `frame({url})`；`name` 匹配为尽力而为。
 - **`evaluate(string)` 不支持**：MV3 禁止 `unsafe-eval`。
 - **扩展页面不能被注入**：`chrome-extension://` 页面、`chrome://` 页面、Web Store 页面不可操作；自测页因此走 HTTP。
-- **Service worker 生命周期**：库不会在 SW 里常驻；在 side panel / 扩展页面运行是推荐用法。
+- **Service worker 生命周期**：库不会在 SW 里常驻；在 side panel / 扩展页面运行是推荐用法。MCP 桥通过 native messaging 端口 + 20s 心跳让 SW 保持存活。
+- **扩展 id 与路径**：未打包扩展的 id 由真实路径哈希决定，换了加载路径后要重新 `npm run install-mcp`。
+- **Gmail / 搜索页等**：扩展无法操作 Web Store、`chrome://`、`chrome-extension://` 页面；`data:` URL 也不在 host 权限内。
 
 ## 从旧原型迁移
 

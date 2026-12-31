@@ -17,7 +17,7 @@
 | P8 | AI 层：snapshot + ref + tools | ✅ 完成 |
 | P9 | MV3 Demo 扩展（side panel 操作台、自测页） | ✅ 完成 |
 | P10 | 文档收尾：README、CAPABILITIES、发布检查 | ✅ 完成 |
-| P11 | 后续：DNR 规则拦截、native messaging / MCP 桥、userScripts 可选路径 | ⬜ 未来 |
+| P11 | 后续：DNR 规则拦截、native messaging / MCP 桥、userScripts 可选路径 | ◐ 大部分完成（userScripts 待定） |
 
 ## P0 — 立项目标与路线图
 
@@ -126,8 +126,9 @@
 ## P11 — 未来（不阻塞 v0.1）
 
 - [x] DNR 规则式请求拦截（block/redirect/改请求头），明确不是 `page.route()` 语义
-- [ ] native messaging + MCP stdio 桥（npm 包 `chrome-pw-mcp`），把 tools 暴露给 Claude/Cursor 等客户端
+- [x] native messaging + MCP stdio 桥（`mcp/server.js` + `mcp/native-host.js` + `npm run install-mcp`），把 tools 暴露给 Claude/Cursor 等客户端
 - [ ] `chrome.userScripts` 可选路径（用户开启后支持字符串求值）
+  - 说明：`chrome.userScripts` 有独立许可/用户开关（Chrome 120+，需开发者模式或用户启用），且 API 仍在演进中；当前 `evaluate(string)` 明确不支持，先保持显式 `UnsupportedError`。
 - [x] iframe 更深支持（frame 级 snapshot/actions）
 - [x] 多 tab 编排与并发测试
 - [x] 完整（滚动拼接）截图实验
@@ -143,3 +144,17 @@
 | 2026-12-31 | 不申请 `debugger` 权限 | 这是项目差异化的核心约束 |
 | 2026-12-31 | 能力不假装支持：显式 `UnsupportedError` + CAPABILITIES 表 | 防止再次出现“README 说支持、实际空壳” |
 | 2026-12-31 | 网络拦截只做只读事件，DNR 留到后续 | MV3 无 blocking；先保证事件可靠 |
+| 2026-12-31 | MCP 端口只由 service worker 持有，side panel 用消息控制 | 避免多端口争抢导致请求/回包错位 |
+| 2026-12-31 | `mcp/framing.js` 不依赖 Node Buffer | 它同时被扩展 SW 加载；`Buffer` 在扩展环境不存在 |
+| 2026-12-31 | native host 安装用真实路径（realpath）算扩展 id | Chrome 用解析 symlink 后的路径哈希 |
+| 2026-12-31 | 整页截图走滚动+canvas 拼接，标注为实验 | 无 CDP 只有 captureVisibleTab，无法整页 |
+
+## P11 交付摘要（v0.2 候选）
+
+- DNR 规则式拦截：`page.requestRules()`（block / redirect / modifyHeaders / list / remove / clear）。
+- iframe 支持：`FrameManager` + `Frame`（frames / frame / mainFrame / waitForFrame / frameLocator / frame 级 locator / evaluate / snapshot / goto）。
+- MCP 桥：`mcp/server.js`（stdio JSON-RPC 2.0）、`mcp/native-host.js`、`src/ai/bridge.js`、`npm run install-mcp`、结束到结束验证脚本。
+- 快照无障碍：更完整的 implicit role、name 计算与状态标志（expanded/pressed/selected/progressbar…）。
+- 多 tab 编排与并发测试。
+- 实验性整页截图（scroll + captureVisibleTab + canvas 拼接）。
+- 真实 Chrome 159 验证：扩展自测 14/14；MCP 端到端 `initialize → tools/list → snapshot → fill → click → read_text`。
