@@ -4,7 +4,7 @@
   "short_name": "chrome-pw",
   "version": "0.1.0",
   "description": "Playwright-compatible subset for Chrome extensions without chrome.debugger (CDP), plus an AI tool layer.",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "135",
   "permissions": [
     "tabs",
     "scripting",
@@ -14,7 +14,8 @@
     "cookies",
     "storage",
     "sidePanel",
-    "nativeMessaging"
+    "nativeMessaging",
+    "userScripts"
   ],
   "host_permissions": [
     "<all_urls>"

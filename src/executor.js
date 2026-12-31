@@ -9,7 +9,7 @@
  */
 
 import { pageEntry } from './injected/runtime.js';
-import { toError, TimeoutError, TargetClosedError } from './errors.js';
+import { toError, TimeoutError, TargetClosedError, UnsupportedError } from './errors.js';
 
 export class Executor {
   /**
@@ -61,6 +61,81 @@ export class Executor {
       // caller so it can retry, instead of throwing away the reason.
     }
     return value;
+  }
+
+  /**
+   * Execute a raw JavaScript string via the optional chrome.userScripts API.
+   *
+   * This is the only way to support Playwright's `evaluate("...")` string form
+   * without CDP: MV3 forbids eval() in the extension context, but the
+   * userScripts API is explicitly allowed to run arbitrary user-provided code.
+   * Requirements:
+   *   - the manifest must declare the "userScripts" permission
+   *   - the user must enable "Allow user scripts" on the extension's details page
+   *     (Chrome 138+; before that, global Developer Mode)
+   *   - Chrome 135+ for userScripts.execute()
+   * Code runs in the USER_SCRIPT world by default (isolated from page JS but
+   * with access to the DOM and page CSP bypassed). Pass { world: 'MAIN' } to
+   * share the page's JS environment.
+   *
+   * @param {number} tabId
+   * @param {string} code JavaScript source; the completion value is returned
+   * @param {{ timeout?: number, frameId?: number, world?: 'USER_SCRIPT'|'MAIN'|'ISOLATED' }} [options]
+   */
+  async executeString(tabId, code, options = {}) {
+    if (typeof code !== 'string') throw new TypeError('executeString expects a string');
+    const us = this.chrome?.userScripts;
+    if (!us || typeof us.execute !== 'function') {
+      throw new UnsupportedError(
+        'evaluate(string)',
+        'chrome.userScripts is unavailable (needs manifest permission "userScripts", Chrome 135+, and "Allow user scripts" enabled on the extension details page)',
+      );
+    }
+    const timeout = options.timeout ?? this.timeout;
+    const target = { tabId };
+    if (options.frameId !== undefined && options.frameId !== 0) target.frameIds = [options.frameId];
+    const injection = {
+      target,
+      js: [{ code }],
+      world: options.world ?? 'USER_SCRIPT',
+    };
+    let results;
+    try {
+      results = await withTimeout(
+        us.execute(injection),
+        timeout,
+        `evaluate(string) timed out after ${timeout}ms`,
+      );
+    } catch (error) {
+      if (isMissingTabError(error)) throw new TargetClosedError(undefined, { cause: error });
+      // "User Scripts API is not enabled" / "not allowed" means the user has
+      // not turned on "Allow user scripts" for this extension. Treat it as an
+      // unsupported capability with actionable guidance, not a generic error.
+      if (/not enabled|not allowed|permission|access to.*script/i.test(error?.message ?? '')) {
+        throw new UnsupportedError(
+          'evaluate(string)',
+          `enable "Allow user scripts" on this extension's details page (chrome://extensions) — ${error.message}`,
+        );
+      }
+      throw toError(error);
+    }
+    const result = results?.[0];
+    if (!result) throw new Error('userScripts.execute returned no result');
+    if (result.error) throw toError(new Error(result.error));
+    return result.result;
+  }
+
+  /**
+   * Check whether string evaluation is currently usable in this context. */
+  async canEvaluateString() {
+    try {
+      if (typeof this.chrome?.userScripts?.execute !== 'function') return { ok: false, reason: 'no-api' };
+      // getScripts() throws when the user-scripts toggle is off.
+      if (typeof this.chrome.userScripts.getScripts === 'function') await this.chrome.userScripts.getScripts();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, reason: 'disabled', message: error?.message ?? String(error) };
+    }
   }
 
   /**

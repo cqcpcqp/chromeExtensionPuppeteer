@@ -180,6 +180,25 @@ export function createFakeChrome(options = {}) {
     },
     cookiesStore: [],
 
+    // Optional chrome.userScripts fake. Off by default: tests that need it set
+    // fake.userScriptsEnabled = true (or override the methods).
+    userScripts: {
+      async getScripts() {
+        if (!fake.userScriptsEnabled) throw new Error('User Scripts API is not enabled for this extension');
+        return [];
+      },
+      async execute({ target, js, world }) {
+        if (!fake.userScriptsEnabled) throw new Error('User Scripts API is not enabled for this extension');
+        fake.calls.push(['userScripts.execute', target, world, js?.[0]?.code]);
+        // Evaluate the raw code in the fake page through a Function, mirroring
+        // the completion-value semantics of userScripts.execute.
+        // eslint-disable-next-line no-new-func
+        const value = await new Function(`return (${js?.[0]?.code ?? 'undefined'});`)();
+        return [{ frameId: target.frameIds?.[0] ?? 0, result: value }];
+      },
+    },
+    userScriptsEnabled: false,
+
     // declarativeNetRequest fake: session rules only
     declarativeNetRequest: {
       async getSessionRules() {

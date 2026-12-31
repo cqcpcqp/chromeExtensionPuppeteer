@@ -17,7 +17,7 @@
 | P8 | AI 层：snapshot + ref + tools | ✅ 完成 |
 | P9 | MV3 Demo 扩展（side panel 操作台、自测页） | ✅ 完成 |
 | P10 | 文档收尾：README、CAPABILITIES、发布检查 | ✅ 完成 |
-| P11 | 后续：DNR 规则拦截、native messaging / MCP 桥、userScripts 可选路径 | ◐ 大部分完成（userScripts 待定） |
+| P11 | 后续：DNR 规则拦截、native messaging / MCP 桥、userScripts 可选路径 | ✅ 完成 |
 
 ## P0 — 立项目标与路线图
 
@@ -127,8 +127,9 @@
 
 - [x] DNR 规则式请求拦截（block/redirect/改请求头），明确不是 `page.route()` 语义
 - [x] native messaging + MCP stdio 桥（`mcp/server.js` + `mcp/native-host.js` + `npm run install-mcp`），把 tools 暴露给 Claude/Cursor 等客户端
-- [ ] `chrome.userScripts` 可选路径（用户开启后支持字符串求值）
-  - 说明：`chrome.userScripts` 有独立许可/用户开关（Chrome 120+，需开发者模式或用户启用），且 API 仍在演进中；当前 `evaluate(string)` 明确不支持，先保持显式 `UnsupportedError`。
+- [x] `chrome.userScripts` 可选路径（用户开启后支持字符串求值）
+  - 实现：`page.evaluate(string)` → `chrome.userScripts.execute({world:'USER_SCRIPT'})`；`page.canEvaluateString()` 查询可用性；未开启时抛 `UnsupportedError` 并给出“允许用户脚本”指引。
+  - 说明：`chrome.userScripts` 需要 manifest 声明 `userScripts`（Chrome 135+ 可用 `execute()`）；Chrome 138+ 用户在扩展详情页开启“允许用户脚本”开关（138 以下为全局开发者模式）。真实 Chrome 159 已验证。
 - [x] iframe 更深支持（frame 级 snapshot/actions）
 - [x] 多 tab 编排与并发测试
 - [x] 完整（滚动拼接）截图实验

@@ -321,13 +321,27 @@ export class Page extends EventEmitter {
   async evaluate(pageFunction, ...args) {
     this._assertOpen();
     if (typeof pageFunction === 'string') {
-      throw new UnsupportedError('page.evaluate(string)', 'MV3 forbids unsafe-eval; pass a function instead');
+      // String form goes through the optional chrome.userScripts API. It is
+      // unavailable unless the manifest declares the permission and the user
+      // enabled "Allow user scripts"; the caller gets an actionable error.
+      if (args.length > 0) {
+        throw new ChromePwError('evaluate(string) does not accept extra arguments; pass a function instead');
+      }
+      return this._executor.executeString(this.tabId, pageFunction, { timeout: this._timeout });
     }
     if (typeof pageFunction !== 'function') {
       throw new TypeError('page.evaluate expects a function');
     }
     const result = await this._executor.call(this.tabId, pageFunction, args);
     return result;
+  }
+
+  /**
+   * Whether string evaluation is available right now (userScripts permission +
+   * user toggle). Useful for UI/docs without throwing.
+   */
+  async canEvaluateString() {
+    return this._executor.canEvaluateString();
   }
 
   // -------------------------------------------------------------------------

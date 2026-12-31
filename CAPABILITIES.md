@@ -36,7 +36,8 @@
 | `goto(url, { waitUntil, timeout })` | ✅ | `load` / `domcontentloaded` / `networkidle`（近似） |
 | `reload` / `goBack` / `goForward` | ✅ | |
 | `url()` / `title()` / `content()` | ✅ | |
-| `evaluate(fn, arg)` | ✅ | 函数形式；**字符串形式 ❌**（MV3 禁 `unsafe-eval`） |
+| `evaluate(fn, arg)` | ✅ | 函数形式始终可用 |
+| `evaluate(string)` | ◐（可选） | 走 `chrome.userScripts.execute`（Chrome 135+）；需 manifest 声明 `userScripts` 且用户在扩展详情页开启“允许用户脚本”；未开启时抛 `UnsupportedError` 并给出指引；`canEvaluateString()` 可查询可用性 |
 | `waitForSelector` / `waitForLoadState` / `waitForTimeout` | ✅ | |
 | `locator()` / `$()` / `$$()` | ✅ | |
 | `screenshot()` | ◐ | 仅可见区域、需前台 |

@@ -40,7 +40,7 @@ export const capabilities = [
   entry('page.url', STATUS.SUPPORTED, 'Read from tab/executed script'),
   entry('page.title', STATUS.SUPPORTED, 'document.title'),
   entry('page.content', STATUS.SUPPORTED, 'document.documentElement.outerHTML'),
-  entry('page.evaluate', STATUS.SUPPORTED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
+  entry('page.evaluate', STATUS.SUPPORTED, 'Function form always; string form via optional chrome.userScripts (needs user toggle)'),
   entry('page.screenshot', STATUS.DEGRADED, 'Visible area via captureVisibleTab; fullPage scroll+stitch is experimental'),
   entry('page.cookies', STATUS.SUPPORTED, 'chrome.cookies'),
   entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; use requestRules() (DNR rules) instead'),
@@ -68,6 +68,7 @@ export const capabilities = [
   entry('ai.callTool', STATUS.SUPPORTED, 'Dispatch a tool call by name'),
 
   // --- Network body & interception ---
+  entry('page.evaluate.string', STATUS.DEGRADED, 'String eval needs chrome.userScripts + user-enabled "Allow user scripts" (Chrome 138+) / Developer Mode (<138); Chrome 135+ for execute()'),
   entry('frames.frames', STATUS.SUPPORTED, 'webNavigation frame topology per tab'),
   entry('frames.frame', STATUS.SUPPORTED, 'by frameId / URL / name (name best effort)'),
   entry('frames.locator', STATUS.SUPPORTED, 'executeScript frameIds target'),

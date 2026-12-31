@@ -212,7 +212,8 @@ DNR 是**声明式**规则：能 block / redirect / 改请求与响应头，但�
 | `goto(url, {waitUntil, timeout})` | ✅ | `load`/`domcontentloaded`/`networkidle`（近似）/`commit` |
 | `reload` / `goBack` / `goForward` | ✅ | 无历史记录时按“无导航”处理，不会挂起 |
 | `url()` / `title()` / `content()` | ✅ | |
-| `evaluate(fn, ...args)` | ✅ | 仅函数形式；字符串形式抛 `UnsupportedError` |
+| `evaluate(fn, ...args)` | ✅ | 函数形式始终可用 |
+| `evaluate(string)` | ◐ | 走 `chrome.userScripts`（Chrome 135+）；需在扩展详情页开启“允许用户脚本”，否则抛 `UnsupportedError`；`canEvaluateString()` 可查询 |
 | `locator(selector)` | ✅ | 见下 |
 | `$(sel)` / `$$(sel)` | ✅ | 返回轻量 ElementHandle |
 | `waitForSelector` / `waitForLoadState` | ✅ | |
@@ -322,7 +323,7 @@ CHROME_PATH="..." node scripts/smoke-mcp-bridge.mjs
 - **网络事件只读**：`request.abort/continue/respond` 抛 `UnsupportedError`。
 - **页面主世界限制**：注入脚本是无闭包的序列化函数；只能传可序列化参数；返回值必须可序列化。
 - **iframe**：支持 `frames()/frame()/waitForFrame()/frameLocator()` 与 frame 级 `locator/evaluate/snapshot/goto`；`frameLocator(selector)` 对多个/嵌套 iframe 仅按“最后出现的子 frame”近似，建议用 `frame({url})`；`name` 匹配为尽力而为。
-- **`evaluate(string)` 不支持**：MV3 禁止 `unsafe-eval`。
+- **`evaluate(string)`**：MV3 下扩展自身禁止 `unsafe-eval`；已接入可选的 `chrome.userScripts.execute`（Chrome 135+）。需要在 `chrome://extensions` 的扩展详情页打开“允许用户脚本”开关（Chrome 138+；更早版本为全局开发者模式）。未开启时抛 `UnsupportedError`。
 - **扩展页面不能被注入**：`chrome-extension://` 页面、`chrome://` 页面、Web Store 页面不可操作；自测页因此走 HTTP。
 - **Service worker 生命周期**：库不会在 SW 里常驻；在 side panel / 扩展页面运行是推荐用法。MCP 桥通过 native messaging 端口 + 20s 心跳让 SW 保持存活。
 - **扩展 id 与路径**：未打包扩展的 id 由真实路径哈希决定，换了加载路径后要重新 `npm run install-mcp`。
