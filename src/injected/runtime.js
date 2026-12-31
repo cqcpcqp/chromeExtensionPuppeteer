@@ -249,7 +249,8 @@ export async function pageEntry(op, payload = {}) {
 
   function resolveOne(selector, index = 0, required = false) {
     const all = resolveAll(selector);
-    const el = all[index] ?? null;
+    const resolvedIndex = index < 0 ? all.length + index : index;
+    const el = all[resolvedIndex] ?? null;
     if (required && !el) {
       throw Object.assign(new Error(`No element matches selector ${JSON.stringify(selector)} at index ${index}`), {
         name: 'ElementNotFoundError',
@@ -351,7 +352,8 @@ export async function pageEntry(op, payload = {}) {
   // ---------------------------------------------------------------------------
   async function opProbe(p) {
     const all = resolveAll(p.selector, p.root === 'document' ? document : document);
-    const el = all[p.index ?? 0] ?? null;
+    const idx = (p.index ?? 0) < 0 ? all.length + (p.index ?? 0) : (p.index ?? 0);
+    const el = all[idx] ?? null;
     if (!el) return { found: false, count: all.length };
     return {
       found: true,

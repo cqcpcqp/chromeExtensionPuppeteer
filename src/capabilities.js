@@ -24,42 +24,42 @@ const entry = (id, status, note) => ({ id, status, note });
 export const capabilities = [
   // --- Browser / session ---
   entry('browser.attach', STATUS.SUPPORTED, 'Connect to existing tabs; no debugger permission required'),
-  entry('browser.pages', STATUS.PLANNED, 'List page objects for tabs'),
-  entry('browser.newPage', STATUS.PLANNED, 'Create a new tab and return a Page'),
+  entry('browser.pages', STATUS.SUPPORTED, 'List page objects for tabs'),
+  entry('browser.newPage', STATUS.SUPPORTED, 'Create a new tab and return a Page'),
   entry('browser.close', STATUS.UNSUPPORTED, 'Never closes the user browser; only disconnects the library'),
   entry('browser.newContext', STATUS.UNSUPPORTED, 'Extensions share one browser profile'),
 
   // --- Page navigation ---
-  entry('page.goto', STATUS.PLANNED, 'tabs.update + webNavigation lifecycle; networkidle is approximate'),
-  entry('page.reload', STATUS.PLANNED, 'tabs.reload'),
-  entry('page.goBack', STATUS.PLANNED, 'history.back() via injected script'),
-  entry('page.goForward', STATUS.PLANNED, 'history.forward() via injected script'),
-  entry('page.close', STATUS.PLANNED, 'chrome.tabs.remove'),
+  entry('page.goto', STATUS.SUPPORTED, 'tabs.update + webNavigation lifecycle; networkidle is approximate'),
+  entry('page.reload', STATUS.SUPPORTED, 'tabs.reload'),
+  entry('page.goBack', STATUS.SUPPORTED, 'history.back() via injected script'),
+  entry('page.goForward', STATUS.SUPPORTED, 'history.forward() via injected script'),
+  entry('page.close', STATUS.SUPPORTED, 'chrome.tabs.remove'),
 
   // --- Page content & evaluation ---
-  entry('page.url', STATUS.PLANNED, 'Read from tab/executed script'),
-  entry('page.title', STATUS.PLANNED, 'document.title'),
-  entry('page.content', STATUS.PLANNED, 'document.documentElement.outerHTML'),
-  entry('page.evaluate', STATUS.PLANNED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
-  entry('page.screenshot', STATUS.PLANNED, 'Visible area only via captureVisibleTab; degraded'),
+  entry('page.url', STATUS.SUPPORTED, 'Read from tab/executed script'),
+  entry('page.title', STATUS.SUPPORTED, 'document.title'),
+  entry('page.content', STATUS.SUPPORTED, 'document.documentElement.outerHTML'),
+  entry('page.evaluate', STATUS.SUPPORTED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
+  entry('page.screenshot', STATUS.DEGRADED, 'Visible area only via captureVisibleTab; degraded'),
   entry('page.cookies', STATUS.PLANNED, 'chrome.cookies'),
   entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; DNR rules are planned separately'),
   entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers'),
   entry('page.pdf', STATUS.UNSUPPORTED, 'No extension API equivalent'),
 
   // --- Locator ---
-  entry('locator.click', STATUS.PLANNED, 'Synthetic click: isTrusted === false'),
-  entry('locator.fill', STATUS.PLANNED, 'Native setter + input/change events'),
-  entry('locator.type', STATUS.PLANNED, 'Synthetic keyboard events'),
-  entry('locator.textContent', STATUS.PLANNED, 'Read-only DOM text'),
-  entry('locator.waitFor', STATUS.PLANNED, 'MutationObserver + polling with timeout'),
+  entry('locator.click', STATUS.DEGRADED, 'Synthetic click: isTrusted === false'),
+  entry('locator.fill', STATUS.DEGRADED, 'Native setter + input/change events'),
+  entry('locator.type', STATUS.DEGRADED, 'Synthetic keyboard events'),
+  entry('locator.textContent', STATUS.SUPPORTED, 'Read-only DOM text'),
+  entry('locator.waitFor', STATUS.SUPPORTED, 'MutationObserver + polling with timeout'),
 
   // --- Events ---
-  entry('page.on.console', STATUS.PLANNED, 'Monitor injection + polling; pre-injection logs can be missed'),
-  entry('page.on.pageerror', STATUS.PLANNED, 'Monitor injection + polling'),
+  entry('page.on.console', STATUS.DEGRADED, 'Monitor injection + polling; pre-injection logs can be missed'),
+  entry('page.on.pageerror', STATUS.DEGRADED, 'Monitor injection + polling'),
   entry('page.on.request', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
   entry('page.on.response', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
-  entry('page.on.close', STATUS.PLANNED, 'tabs.onRemoved'),
+  entry('page.on.close', STATUS.SUPPORTED, 'tabs.onRemoved'),
 
   // --- AI tool layer ---
   entry('ai.snapshot', STATUS.PLANNED, 'Accessibility-style semantic tree with refs'),
