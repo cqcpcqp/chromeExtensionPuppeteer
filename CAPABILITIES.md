@@ -1,0 +1,88 @@
+# CAPABILITIES — 能力矩阵
+
+> 本文件描述无 CDP（`chrome.debugger`）约束下，本库对 Playwright / Puppeteer 常见 API 的支持程度。
+> 图例：✅ 支持 · ◐ 降级/近似（行为与官方不同，文档标明） · ⬜ 后续路线 · ❌ 不支持（显式报错）。
+> 实现状态以 `src/capabilities.js` 为准；下表在 v0.1 交付时与实际实现对齐。
+
+## 底层手段对照
+
+| 能力 | 本库使用的扩展 API | 备注 |
+|---|---|---|
+| 执行页面 JS | `chrome.scripting.executeScript({ world: 'MAIN' })` | 函数可序列化；不能传闭包；返回值须可序列化 |
+| 打开/关闭/切换 tab | `chrome.tabs` | |
+| 等待导航 | `chrome.webNavigation` + `chrome.tabs.onUpdated` | `networkidle` 用 webRequest 计数近似 |
+| 网络事件 | `chrome.webRequest`（只读） | 无 body、无 blocking |
+| 请求拦截 | `declarativeNetRequest`（后续） | 声明式，非 `page.route()` 语义 |
+| Cookie | `chrome.cookies` | |
+| 截图 | `chrome.tabs.captureVisibleTab` | 仅可见区域；需窗口在前台；约 2 次/秒 |
+| 模拟输入 | 页面内合成事件（native setter + `dispatchEvent`） | `event.isTrusted === false` |
+| 控制台/页面错误 | 注入 monitor + 轮询缓冲 | 可能丢失注入前产生的日志 |
+
+## 会话 / Browser
+
+| API | 状态 | 说明 |
+|---|---|---|
+| `attach()` 连接当前浏览器 | ✅ | 不需要 `debugger` 权限 |
+| `pages()` / `newPage()` / `newTab()` | ✅ | 基于 `chrome.tabs` |
+| `page.close()` | ✅ | `chrome.tabs.remove` |
+| `browser.close()` | ❌ | 不关闭用户浏览器；只断开库内连接 |
+| `browser.newContext()` / 隔离 profile | ❌ | 扩展只有一个浏览器 profile；后续可用 tab 分组近似 |
+| `browser.version()` | ✅ | `navigator.userAgent` / 扩展信息 |
+
+## Page
+
+| API | 状态 | 说明 |
+|---|---|---|
+| `goto(url, { waitUntil, timeout })` | ✅ | `load` / `domcontentloaded` / `networkidle`（近似） |
+| `reload` / `goBack` / `goForward` | ✅ | |
+| `url()` / `title()` / `content()` | ✅ | |
+| `evaluate(fn, arg)` | ✅ | 函数形式；**字符串形式 ❌**（MV3 禁 `unsafe-eval`） |
+| `waitForSelector` / `waitForLoadState` / `waitForTimeout` | ✅ | |
+| `locator()` / `$()` / `$$()` | ✅ | |
+| `screenshot()` | ◐ | 仅可见区域、需前台 |
+| `cookies()` / `addCookies()` / `clearCookies()` | ✅ | |
+| `on('close' / 'load' / 'domcontentloaded' / 'console' / 'pageerror' / 'request' / 'response' / 'requestfailed')` | ✅/◐ | 网络事件只读元数据；console 可能丢注入前日志 |
+| `setRequestInterception()` / `route()` / `unroute()` | ❌ | 无 CDP Fetch 域；后续用 DNR 做规则级拦截 |
+| `pdf()` | ❌ | 扩展 API 无等价能力 |
+| `emulateMedia` / 设备模拟 / 地理位置 / 时区 | ❌ | 需 CDP Emulation 域 |
+| `dialog` 处理 | ❌/后续 | 无 CDP Page.javascriptDialogOpening；`alert/confirm` 可被页面脚本覆盖但不可靠 |
+| 下载 / file chooser | ❌/后续 | 无可靠扩展等价物 |
+| `bringToFront` | ✅ | `chrome.tabs.update({active:true})` + `windows.update` |
+
+## Locator / 元素交互
+
+| API | 状态 | 说明 |
+|---|---|---|
+| CSS 选择器、`text=`、`role=`、`ref=`、`:has-text()`、`:visible` | ✅ | 由注入 runtime 解析 |
+| `click` / `dblclick` / `hover` / `focus` / `scrollIntoViewIfNeeded` | ◐ | 合成事件，`isTrusted=false` |
+| `fill` | ◐ | native setter + `input`/`change` 事件，适配受控组件 |
+| `type` / `pressSequentially` / `press` | ◐ | 逐字符合成 KeyboardEvent |
+| `check` / `uncheck` / `selectOption` | ◐ | 合成事件 |
+| `textContent` / `innerText` / `innerHTML` / `getAttribute` / `inputValue` | ✅ | |
+| `isVisible` / `isEnabled` / `isChecked` / `count` / `boundingBox` | ✅ | |
+| `first` / `last` / `nth` / `waitFor` | ✅ | |
+| 拖拽 / 双击间隔 / 文件上传 | ❌/后续 | 文件上传可后续用 `DOM.setFileInputFiles` 等价物（无 CDP 时不可行，需换思路） |
+
+## 请求 / 响应
+
+| API | 状态 | 说明 |
+|---|---|---|
+| `request.url()/method()/headers()`、`response.status()/headers()` | ✅ | 来自 webRequest details |
+| `response.text()/json()/body()` | ❌ | webRequest 不提供响应体 |
+| `request.abort()/continue()/respond()` | ❌ | 无 blocking；后续 DNR 规则预置 |
+| `requestfinished` 事件 | ◐/后续 | 可用 webRequest onCompleted 映射 |
+
+## AI 工具层
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| `page.snapshot()` 语义树 + ref | ✅ | 基于可访问性角色/名称/状态的简化计算 |
+| `listTools()` / `callTool()` | ✅ | JSON Schema，对齐 MCP 工具形态 |
+| MCP stdio Server | ⬜ 后续（P11） | 需 native messaging 桥，非 v0.1 范围 |
+
+## 明确不做的事
+
+- 不申请 `debugger` 权限；不要求调试端口；不启动独立浏览器。
+- 不承诺“隐身/绕过反爬”；合成事件与普通自动化同样可被检测。
+- 不实现 Playwright Test Runner / trace / codegen / `expect` 断言库。
+- 不支持字符串 `evaluate`（除非未来接入 `chrome.userScripts` 且用户手动开启）。
