@@ -128,7 +128,7 @@
 - [x] DNR 规则式请求拦截（block/redirect/改请求头），明确不是 `page.route()` 语义
 - [ ] native messaging + MCP stdio 桥（npm 包 `chrome-pw-mcp`），把 tools 暴露给 Claude/Cursor 等客户端
 - [ ] `chrome.userScripts` 可选路径（用户开启后支持字符串求值）
-- [ ] iframe 更深支持（frame 级 snapshot/actions）
+- [x] iframe 更深支持（frame 级 snapshot/actions）
 - [ ] 多 tab 编排与并发测试
 - [ ] 完整（滚动拼接）截图实验
 - [ ] 无障碍快照更精细的 role/name 计算（对齐 ARIA 规范）

@@ -9,6 +9,7 @@
 
 import { EventEmitter } from './events.js';
 import { RequestRules } from './request-rules.js';
+import { Frame } from './frame.js';
 import {
   ChromePwError,
   TimeoutError,
@@ -35,6 +36,7 @@ export class Page extends EventEmitter {
     this._pumpTimer = null;
     this._monitorInstalled = false;
     this._lastUrl = null;
+    this._frameManager = options.browser?._frames ?? null;
     this._installNetworkForwarding();
   }
 
@@ -325,6 +327,81 @@ export class Page extends EventEmitter {
     }
     const result = await this._executor.call(this.tabId, pageFunction, args);
     return result;
+  }
+
+  // -------------------------------------------------------------------------
+  // Frames
+  // -------------------------------------------------------------------------
+
+  /** All known frames of this page (main frame first). */
+  frames() {
+    if (!this._frameManager) return [new Frame(this, 0)];
+    const list = this._frameManager.frames(this.tabId);
+    return list.map((info) => new Frame(this, info.frameId, info));
+  }
+
+  /** The main frame. */
+  mainFrame() {
+    const info = this._frameManager?.frame(this.tabId, 0) ?? this._frameManager?.frames(this.tabId).find((f) => f.frameId === 0);
+    return new Frame(this, 0, info ?? {});
+  }
+
+  /**
+   * Get a frame by Chrome frameId, URL (string or RegExp), or name (best
+   * effort; names are probed in the page because webNavigation does not expose
+   * window.name).
+   * @param {{ frameId?: number, url?: string|RegExp, name?: string }} selector
+   */
+  frame(selector = {}) {
+    if (typeof selector === 'number') selector = { frameId: selector };
+    const frames = this.frames();
+    if (selector.frameId !== undefined) {
+      return frames.find((f) => f.frameId === selector.frameId) ?? null;
+    }
+    if (selector.url !== undefined) {
+      const match = selector.url;
+      return frames.find((f) => (match instanceof RegExp ? match.test(f._url) : f._url === match)) ?? null;
+    }
+    if (selector.name !== undefined) {
+      // Names are only available if the caller already resolved them.
+      return frames.find((f) => f._name === selector.name) ?? null;
+    }
+    return null;
+  }
+
+  /**
+   * Wait for a frame matching URL and return it.
+   * @param {{ url?: string|RegExp, timeout?: number }} [options]
+   */
+  async waitForFrame(options = {}) {
+    const timeout = options.timeout ?? this._timeout;
+    if (!this._frameManager) return this.mainFrame();
+    const match = options.url ?? (() => true);
+    const info = await this._frameManager.waitForFrame(
+      this.tabId,
+      (f) => (match instanceof RegExp ? match.test(f.url) : typeof match === 'string' ? f.url === match : true),
+      { timeout },
+    );
+    return new Frame(this, info.frameId, info);
+  }
+
+  /**
+   * Convenience for iframes: locate an iframe element and return a Frame for
+   * its content frame. Waits until the iframe exists.
+   * @param {string} selector CSS selector of the <iframe>/<frame> element
+   * @param {{ timeout?: number }} [options]
+   */
+  async frameLocator(selector, options = {}) {
+    await this.locator(selector).waitFor({ state: 'attached', timeout: options.timeout });
+    // Find the content frame by URL reported via injection: the iframe's
+    // contentWindow.location is not cross-origin readable, but webNavigation
+    // has already recorded all framed navigations. Pick a child frame that is
+    // neither the main frame nor a nested one; if there is exactly one child,
+    // return it, otherwise wait for the next subframe commit.
+    const children = this.frames().filter((f) => f.frameId !== 0);
+    if (children.length === 1) return children[0];
+    if (children.length > 1) return children[children.length - 1];
+    return this.waitForFrame({ timeout: options.timeout ?? this._timeout });
   }
 
   /**

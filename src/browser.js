@@ -9,6 +9,7 @@
 import { EventEmitter } from './events.js';
 import { Executor } from './executor.js';
 import { NetworkTracker } from './network.js';
+import { FrameManager } from './frames.js';
 import { Page } from './page.js';
 import { ChromePwError, UnsupportedError } from './errors.js';
 
@@ -28,6 +29,7 @@ export class Browser extends EventEmitter {
     this.timeout = options.timeout ?? 30000;
     this._executor = options.executor ?? new Executor({ chrome, timeout: this.timeout });
     this._network = options.network ?? new NetworkTracker({ chrome, idleTime: options.idleTime ?? 500 });
+    this._frames = options.frames ?? new FrameManager({ chrome });
     this._pages = new Map();
     this._disconnected = false;
     this._unsubs = [];
@@ -137,6 +139,7 @@ export class Browser extends EventEmitter {
     }
     this._unsubs = [];
     this._network.disconnect?.();
+    this._frames.disconnect?.();
     for (const page of this._pages.values()) page._markClosed();
     this._pages.clear();
     attached.delete(this.chrome);

@@ -40,6 +40,7 @@ export function createFakeChrome(options = {}) {
     wnCommitted: createEvent(),
     wnCompleted: createEvent(),
     wnDCL: createEvent(),
+    wnError: createEvent(),
     wrBefore: createEvent(),
     wrResponseStarted: createEvent(),
     wrCompleted: createEvent(),
@@ -125,6 +126,8 @@ export function createFakeChrome(options = {}) {
       onCommitted: events.wnCommitted,
       onCompleted: events.wnCompleted,
       onDOMContentLoaded: events.wnDCL,
+      onErrorOccurred: events.wnError,
+      onFrameNavigated: events.wnCommitted,
     },
 
     webRequest: {
@@ -137,10 +140,30 @@ export function createFakeChrome(options = {}) {
     scripting: {
       async executeScript({ target, func, args }) {
         fake.calls.push(['scripting.executeScript', target, args?.[0]]);
+        const frameId = target.frameIds?.[0] ?? 0;
+        const doc = fake.frameDocs?.get(frameId);
+        if (doc) {
+          // Temporarily expose this frame's document as the global document and
+          // window so the injected function operates on the right DOM.
+          const previousDoc = globalThis.document;
+          const previousWindow = globalThis.window;
+          const previousLocation = globalThis.location;
+          globalThis.document = doc;
+          globalThis.window = previousWindow && previousWindow.__frameWindows?.[frameId] ? previousWindow.__frameWindows[frameId] : previousWindow;
+          try {
+            const result = await func(...(args ?? []));
+            return [{ frameId, result }];
+          } finally {
+            globalThis.document = previousDoc;
+            globalThis.window = previousWindow;
+            globalThis.location = previousLocation;
+          }
+        }
         const result = await func(...(args ?? []));
-        return [{ frameId: target.frameIds?.[0] ?? 0, result }];
+        return [{ frameId, result }];
       },
     },
+    frameDocs: null,
 
     cookies: {
       async getAll(details) {
@@ -174,6 +197,12 @@ export function createFakeChrome(options = {}) {
     // Test controls
     setManualNavigation(value) {
       manualNavigation = value;
+    },
+    emitFrameCommitted({ tabId, frameId, url, parentFrameId = 0 }) {
+      events.wnCommitted._emit({ tabId, frameId, url, parentFrameId, documentId: `doc-${frameId}` });
+    },
+    emitFrameError({ tabId, frameId, url }) {
+      events.wnError._emit({ tabId, frameId, url, error: 'net::ERR_ABORTED' });
     },
     emitWebRequest(kind, details) {
       const map = {

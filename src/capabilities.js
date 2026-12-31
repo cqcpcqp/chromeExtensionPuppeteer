@@ -67,6 +67,12 @@ export const capabilities = [
   entry('ai.callTool', STATUS.SUPPORTED, 'Dispatch a tool call by name'),
 
   // --- Network body & interception ---
+  entry('frames.frames', STATUS.SUPPORTED, 'webNavigation frame topology per tab'),
+  entry('frames.frame', STATUS.SUPPORTED, 'by frameId / URL / name (name best effort)'),
+  entry('frames.locator', STATUS.SUPPORTED, 'executeScript frameIds target'),
+  entry('frames.evaluate', STATUS.SUPPORTED, 'MAIN world of the target frame'),
+  entry('frames.snapshot', STATUS.SUPPORTED, 'snapshot of the frame document'),
+  entry('frames.waitForFrame', STATUS.SUPPORTED, 'wait until a frame matching URL appears'),
   entry('network.responseBody', STATUS.UNSUPPORTED, 'webRequest does not expose response bodies'),
   entry('network.requestAbort', STATUS.UNSUPPORTED, 'MV3 webRequest blocking removed; use requestRules().block()'),
   entry('page.requestRules.block', STATUS.SUPPORTED, 'DNR session rule scoped to the tab; declarative, not dynamic'),

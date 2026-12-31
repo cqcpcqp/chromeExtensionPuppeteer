@@ -50,6 +50,18 @@
 | 下载 / file chooser | ❌/后续 | 无可靠扩展等价物 |
 | `bringToFront` | ✅ | `chrome.tabs.update({active:true})` + `windows.update` |
 
+## Frame / iframe
+
+| API | 状态 | 说明 |
+|---|---|---|
+| `page.frames()` / `page.frame({frameId|url|name})` / `page.mainFrame()` | ✅ | frame 拓扑来自 `webNavigation`；`name` 为尽力匹配 |
+| `frame.locator()/$(...)/waitForSelector()` | ✅ | 通过 `executeScript` 的 `frameIds` 在该 frame 执行 |
+| `frame.evaluate()` / `frame.snapshot()` | ✅ | 目标 frame 的 MAIN world |
+| `page.waitForFrame({url})` | ✅ | 等待匹配的 frame 出现/更新 |
+| `page.frameLocator(selector)` | ◐ | 单独子 frame 可直接解析；多个/嵌套 iframe 按“最后出现的子 frame”近似，建议改用 `frame({url})` |
+| `frame.goto()` | ◐ | 通过 frame 内 `location.href` 赋值并等待下一次 commit |
+| OOPIF / 跨进程 iframe 独立事件流 | ❌ | 无 CDP Target 级 attach；以 frameId 注入为主 |
+
 ## Locator / 元素交互
 
 | API | 状态 | 说明 |

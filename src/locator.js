@@ -29,10 +29,16 @@ export class Locator {
     this.selector = selector;
     this._index = options.index ?? 0;
     this._timeout = options.timeout ?? DEFAULT_TIMEOUT;
+    this._frameId = options.frameId ?? 0;
+  }
+
+  /** Executor options carrying the frame this locator belongs to. */
+  _opts(extra = {}) {
+    return this._frameId && this._frameId !== 0 ? { frameId: this._frameId, ...extra } : extra;
   }
 
   _derive(selector, index) {
-    const next = new Locator(this.page, selector, { index, timeout: this._timeout });
+    const next = new Locator(this.page, selector, { index, timeout: this._timeout, frameId: this._frameId });
     return next;
   }
 
@@ -61,7 +67,7 @@ export class Locator {
   /** Chain another selector under the current match (compound CSS or nested). */
   locator(selector, options = {}) {
     const nested = `${this.selector} ${selector}`;
-    return new Locator(this.page, nested, { index: options.index ?? 0, timeout: this._timeout });
+    return new Locator(this.page, nested, { index: options.index ?? 0, timeout: this._timeout, frameId: this._frameId });
   }
 
   // -------------------------------------------------------------------------
@@ -100,7 +106,7 @@ export class Locator {
     return this.page._executor.probe(this.page.tabId, {
       selector: this.selector,
       index: this._index,
-    });
+    }, this._opts());
   }
 
   /**
@@ -159,7 +165,7 @@ export class Locator {
       index: this._index,
       action,
       ...payload,
-    });
+    }, this._opts());
     if (!res?.ok) {
       throw new ActionabilityError(
         `locator(${JSON.stringify(this.selector)}).${action} failed: ${res?.reason ?? 'unknown'}`,
@@ -191,7 +197,7 @@ export class Locator {
       selector: this.selector,
       index: this._index,
       action: 'scrollIntoViewIfNeeded',
-    });
+    }, this._opts());
   }
 
   async fill(value, options = {}) {
@@ -235,7 +241,7 @@ export class Locator {
       index: this._index,
       prop,
       ...extra,
-    });
+    }, this._opts());
     if (!res?.ok) {
       throw new ActionabilityError(
         `locator(${JSON.stringify(this.selector)}).${prop} failed: ${res?.reason ?? 'unknown'}`,
@@ -284,7 +290,7 @@ export class Locator {
     const res = await this.page._executor.read(this.page.tabId, {
       selector: this.selector,
       prop: 'count',
-    });
+    }, this._opts());
     return res?.value ?? 0;
   }
 
