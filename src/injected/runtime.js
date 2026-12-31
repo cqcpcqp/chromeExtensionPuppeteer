@@ -31,8 +31,12 @@ export async function pageEntry(op, payload = {}) {
   // ---------------------------------------------------------------------------
   const STATE_KEY = Symbol.for('chrome-pw.state');
   let state = globalThis[STATE_KEY];
-  if (!state) {
+  // State belongs to one document: a new realm (navigation, or a recycled
+  // global in tests) must start fresh, otherwise stale refs and monitor flags
+  // leak across documents.
+  if (!state || state.document !== document) {
     state = {
+      document,
       refs: new Map(), // ref -> Element (from the latest snapshot)
       elements: new Map(), // probe ref -> Element (from query/act)
       refCounter: 0,

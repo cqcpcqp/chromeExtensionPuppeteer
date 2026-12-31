@@ -7,6 +7,9 @@ import { JSDOM } from 'jsdom';
  * Returns { dom, window, cleanup }. Call cleanup() in t.after().
  */
 export function setupDom(html = '<!doctype html><html><body></body></html>', url = 'https://example.test/') {
+  // Reset the page runtime state so each jsdom window behaves like a fresh realm.
+  delete globalThis[Symbol.for('chrome-pw.state')];
+
   const dom = new JSDOM(html, { url, pretendToBeVisual: true });
 
   // jsdom does not implement layout; give elements a non-zero box so

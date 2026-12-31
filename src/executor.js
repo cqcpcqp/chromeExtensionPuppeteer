@@ -63,6 +63,41 @@ export class Executor {
     return value;
   }
 
+  /**
+   * Run an arbitrary page function with serializable arguments in the MAIN world.
+   * The function is serialized by chrome.scripting, so it must be self-contained
+   * (no closures over extension-scope variables).
+   */
+  async call(tabId, fn, args = [], options = {}) {
+    return this.runFunction(tabId, fn, args, options, 'evaluate');
+  }
+
+  /** Shared implementation for pageEntry ops and arbitrary page functions. */
+  async runFunction(tabId, fn, args = [], options = {}, label = 'function') {
+    if (!this.chrome?.scripting?.executeScript) {
+      throw new Error('chrome.scripting is unavailable in this context');
+    }
+    const timeout = options.timeout ?? this.timeout;
+    const target = { tabId };
+    if (options.frameId !== undefined && options.frameId !== 0) target.frameIds = [options.frameId];
+
+    let results;
+    try {
+      results = await withTimeout(
+        this.chrome.scripting.executeScript({ target, world: 'MAIN', func: fn, args }),
+        timeout,
+        `${label} timed out after ${timeout}ms`,
+      );
+    } catch (error) {
+      if (isMissingTabError(error)) throw new TargetClosedError(undefined, { cause: error });
+      throw toError(error);
+    }
+    const result = results?.[0];
+    if (!result) throw new Error(`executeScript returned no result for ${label}`);
+    if (result.error) throw toError(result.error);
+    return result.result;
+  }
+
   /** Convenience wrappers used by Page / Locator. */
   async probe(tabId, payload, options) {
     return this.run(tabId, 'probe', payload, options);
