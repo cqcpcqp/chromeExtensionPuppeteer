@@ -41,6 +41,7 @@ export function createFakeChrome(options = {}) {
     wnCompleted: createEvent(),
     wnDCL: createEvent(),
     wrBefore: createEvent(),
+    wrResponseStarted: createEvent(),
     wrCompleted: createEvent(),
     wrError: createEvent(),
   };
@@ -128,6 +129,7 @@ export function createFakeChrome(options = {}) {
 
     webRequest: {
       onBeforeRequest: events.wrBefore,
+      onResponseStarted: events.wrResponseStarted,
       onCompleted: events.wrCompleted,
       onErrorOccurred: events.wrError,
     },
@@ -162,6 +164,7 @@ export function createFakeChrome(options = {}) {
     emitWebRequest(kind, details) {
       const map = {
         request: events.wrBefore,
+        response: events.wrResponseStarted,
         completed: events.wrCompleted,
         error: events.wrError,
       };

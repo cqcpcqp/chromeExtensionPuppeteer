@@ -34,6 +34,27 @@ export class Page extends EventEmitter {
     this._pumpTimer = null;
     this._monitorInstalled = false;
     this._lastUrl = null;
+    this._installNetworkForwarding();
+  }
+
+  _installNetworkForwarding() {
+    const network = this.browser?._network;
+    if (!network?.on) return;
+    const tabId = this.tabId;
+    const handlers = {
+      request: (details, request) => this.emit('request', request ?? details),
+      response: (details, response) => this.emit('response', response ?? details),
+      requestfinished: (details, request, response) => this.emit('requestfinished', request ?? details, response ?? null),
+      requestfailed: (details, request) => this.emit('requestfailed', request ?? details),
+    };
+    this._networkUnsubs = [];
+    for (const [event, handler] of Object.entries(handlers)) {
+      const listener = (...args) => {
+        if (args[0]?.tabId === tabId) handler(...args);
+      };
+      network.on(event, listener);
+      this._networkUnsubs.push(() => network.off(event, listener));
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -48,6 +69,14 @@ export class Page extends EventEmitter {
     if (this._closed) return;
     this._closed = true;
     this._stopPump();
+    for (const fn of this._networkUnsubs ?? []) {
+      try {
+        fn();
+      } catch {
+        /* ignore */
+      }
+    }
+    this._networkUnsubs = [];
     this.emit('close');
   }
 
@@ -378,6 +407,98 @@ export class Page extends EventEmitter {
     if (this.listenerCount('console') + this.listenerCount('pageerror') > 0) return true;
     return ['console.info', 'console.warn', 'console.error', 'console.debug']
       .some((name) => this.listenerCount(name) > 0);
+  }
+
+  // -------------------------------------------------------------------------
+  // Cookies
+  // -------------------------------------------------------------------------
+
+  /** All cookies visible to the page's current URL. */
+  async cookies(urls) {
+    this._assertOpen();
+    if (!this.chrome.cookies?.getAll) throw new ChromePwError('chrome.cookies is unavailable (missing permission?)');
+    const list = Array.isArray(urls) ? urls : urls ? [urls] : [await this.url()];
+    const all = [];
+    for (const url of list) {
+      const found = await this.chrome.cookies.getAll({ url });
+      all.push(...found);
+    }
+    return all.map((c) => ({
+      name: c.name,
+      value: c.value,
+      domain: c.domain,
+      path: c.path,
+      expires: c.expirationDate ?? -1,
+      httpOnly: c.httpOnly ?? false,
+      secure: c.secure ?? false,
+      sameSite: c.sameSite ?? 'None',
+    }));
+  }
+
+  /**
+   * Add cookies (Playwright-style array of objects).
+   * @param {Array<{name: string, value: string, url?: string, domain?: string, path?: string, expires?: number, httpOnly?: boolean, secure?: boolean, sameSite?: string}>} cookies
+   */
+  async addCookies(cookies) {
+    this._assertOpen();
+    if (!this.chrome.cookies?.set) throw new ChromePwError('chrome.cookies is unavailable (missing permission?)');
+    const pageUrl = await this.url();
+    const out = [];
+    for (const c of cookies ?? []) {
+      const details = {
+        url: c.url ?? pageUrl,
+        name: c.name,
+        value: c.value ?? '',
+        path: c.path ?? '/',
+        secure: c.secure ?? false,
+        httpOnly: c.httpOnly ?? false,
+      };
+      if (c.domain) details.domain = c.domain;
+      if (c.expires !== undefined && c.expires >= 0) details.expirationDate = c.expires;
+      if (c.sameSite) details.sameSite = c.sameSite;
+      out.push(await this.chrome.cookies.set(details));
+    }
+    return out;
+  }
+
+  /** Clear all cookies visible to the current URL. */
+  async clearCookies() {
+    this._assertOpen();
+    if (!this.chrome.cookies?.getAll || !this.chrome.cookies?.remove) {
+      throw new ChromePwError('chrome.cookies is unavailable (missing permission?)');
+    }
+    const url = await this.url();
+    const cookies = await this.chrome.cookies.getAll({ url });
+    for (const c of cookies) {
+      await this.chrome.cookies.remove({ url, name: c.name });
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Screenshot (visible area only; degraded vs Playwright's full page)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Capture the visible area of the tab as a PNG data URL.
+   * Unlike Playwright this cannot capture the full page or an element: Chrome
+   * only offers captureVisibleTab, which requires the tab's window to be
+   * focused and is rate-limited (about 2 calls/second).
+   * @param {{ format?: 'png'|'jpeg', quality?: number }} [options]
+   */
+  async screenshot(options = {}) {
+    this._assertOpen();
+    if (!this.chrome.tabs?.captureVisibleTab) {
+      throw new ChromePwError('chrome.tabs.captureVisibleTab is unavailable');
+    }
+    await this.bringToFront();
+    // Let the tab paint after activation before capturing.
+    await sleep(options.settleMs ?? 60);
+    const format = options.format === 'jpeg' ? 'jpeg' : 'png';
+    const dataUrl = await this.chrome.tabs.captureVisibleTab(undefined, {
+      format,
+      ...(format === 'jpeg' && options.quality !== undefined ? { quality: options.quality } : {}),
+    });
+    return { dataUrl, format, fullPage: false, visibleOnly: true };
   }
 
   // -------------------------------------------------------------------------

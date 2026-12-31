@@ -42,7 +42,7 @@ export const capabilities = [
   entry('page.content', STATUS.SUPPORTED, 'document.documentElement.outerHTML'),
   entry('page.evaluate', STATUS.SUPPORTED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
   entry('page.screenshot', STATUS.DEGRADED, 'Visible area only via captureVisibleTab; degraded'),
-  entry('page.cookies', STATUS.PLANNED, 'chrome.cookies'),
+  entry('page.cookies', STATUS.SUPPORTED, 'chrome.cookies'),
   entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; DNR rules are planned separately'),
   entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers'),
   entry('page.pdf', STATUS.UNSUPPORTED, 'No extension API equivalent'),
@@ -57,8 +57,8 @@ export const capabilities = [
   // --- Events ---
   entry('page.on.console', STATUS.DEGRADED, 'Monitor injection + polling; pre-injection logs can be missed'),
   entry('page.on.pageerror', STATUS.DEGRADED, 'Monitor injection + polling'),
-  entry('page.on.request', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
-  entry('page.on.response', STATUS.PLANNED, 'Read-only webRequest metadata; no response body'),
+  entry('page.on.request', STATUS.SUPPORTED, 'Read-only webRequest metadata; no response body'),
+  entry('page.on.response', STATUS.SUPPORTED, 'Read-only webRequest metadata; no response body'),
   entry('page.on.close', STATUS.SUPPORTED, 'tabs.onRemoved'),
 
   // --- AI tool layer ---
