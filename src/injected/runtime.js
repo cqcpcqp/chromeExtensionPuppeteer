@@ -566,6 +566,23 @@ export async function pageEntry(op, payload = {}) {
     }
   }
 
+  async function opScrollInfo() {
+    const scrollingElement = document.scrollingElement || document.documentElement;
+    return {
+      ok: true,
+      scrollHeight: Math.max(scrollingElement.scrollHeight, document.body?.scrollHeight ?? 0),
+      viewportHeight: window.innerHeight,
+      viewportWidth: window.innerWidth,
+      originalX: window.scrollX,
+      originalY: window.scrollY,
+    };
+  }
+
+  async function opScrollTo(p) {
+    window.scrollTo(p.x ?? 0, p.y ?? 0);
+    return { ok: true };
+  }
+
   async function opHistory(p) {
     if (p.direction === 'back') window.history.back();
     else if (p.direction === 'forward') window.history.forward();
@@ -777,6 +794,10 @@ export async function pageEntry(op, payload = {}) {
         return await opPageInfo();
       case 'history':
         return await opHistory(payload);
+      case 'scrollInfo':
+        return await opScrollInfo();
+      case 'scrollTo':
+        return await opScrollTo(payload);
       case 'installMonitor':
         return opInstallMonitor();
       case 'flushEvents':

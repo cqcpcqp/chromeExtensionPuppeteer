@@ -130,7 +130,7 @@
 - [ ] `chrome.userScripts` 可选路径（用户开启后支持字符串求值）
 - [x] iframe 更深支持（frame 级 snapshot/actions）
 - [x] 多 tab 编排与并发测试
-- [ ] 完整（滚动拼接）截图实验
+- [x] 完整（滚动拼接）截图实验
 - [x] 无障碍快照更精细的 role/name 计算（对齐 ARIA 规范）
 
 ## 决策记录

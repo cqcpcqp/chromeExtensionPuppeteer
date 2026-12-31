@@ -41,7 +41,7 @@ export const capabilities = [
   entry('page.title', STATUS.SUPPORTED, 'document.title'),
   entry('page.content', STATUS.SUPPORTED, 'document.documentElement.outerHTML'),
   entry('page.evaluate', STATUS.SUPPORTED, 'Function form only; string form unsupported (MV3 CSP/unsafe-eval)'),
-  entry('page.screenshot', STATUS.DEGRADED, 'Visible area only via captureVisibleTab; degraded'),
+  entry('page.screenshot', STATUS.DEGRADED, 'Visible area via captureVisibleTab; fullPage scroll+stitch is experimental'),
   entry('page.cookies', STATUS.SUPPORTED, 'chrome.cookies'),
   entry('page.setRequestInterception', STATUS.UNSUPPORTED, 'No CDP Fetch domain; use requestRules() (DNR rules) instead'),
   entry('page.route', STATUS.UNSUPPORTED, 'Declarative DNR rules cannot replace dynamic route handlers; use requestRules()'),
@@ -60,6 +60,7 @@ export const capabilities = [
   entry('page.on.request', STATUS.SUPPORTED, 'Read-only webRequest metadata; no response body'),
   entry('page.on.response', STATUS.SUPPORTED, 'Read-only webRequest metadata; no response body'),
   entry('page.on.close', STATUS.SUPPORTED, 'tabs.onRemoved'),
+  entry('page.screenshot.fullPage', STATUS.DEGRADED, 'Scroll + captureVisibleTab + canvas stitch; fixed/sticky repeat, slow, PNG only, not in SW'),
 
   // --- AI tool layer ---
   entry('ai.snapshot', STATUS.SUPPORTED, 'Accessibility-style semantic tree with refs'),

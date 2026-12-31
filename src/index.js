@@ -16,6 +16,7 @@ export { Locator, ElementHandle } from './locator.js';
 export { Executor } from './executor.js';
 export { NetworkTracker } from './network.js';
 export { RequestRules } from './request-rules.js';
+export { planCaptures, fullPagePlan, stitchCaptures } from './fullpage.js';
 export { EventEmitter } from './events.js';
 export {
   ChromePwError,

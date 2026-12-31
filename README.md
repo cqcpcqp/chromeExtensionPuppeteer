@@ -2,7 +2,7 @@
 
 **不依赖 Chrome DevTools Protocol（`chrome.debugger`）的 Playwright 兼容子集库，运行在 Chrome 扩展里，并自带一层面向 AI Agent 的工具接口。**
 
-[![tests](https://img.shields.io/badge/tests-110%20passing-brightgreen)](#测试)
+[![tests](https://img.shields.io/badge/tests-168%20passing-brightgreen)](#测试)
 [![real chrome](https://img.shields.io/badge/real%20Chrome%20159-14%2F14%20selftest-brightgreen)](#真实-browser-smoke-测试)
 [![no debugger](https://img.shields.io/badge/chrome.debugger-not%20used-blue)](#为什么不用-cdp)
 
@@ -151,7 +151,8 @@ await ctx.callTool('snapshot', {});   // 重新取快照，ref 会重新分配
 | `waitForSelector` / `waitForLoadState` | ✅ | |
 | `snapshot({maxElements})` | ✅ | 语义树 + ref |
 | `cookies()` / `addCookies()` / `clearCookies()` | ✅ | `chrome.cookies` |
-| `screenshot()` | ◐ | 仅可见区域；需前台；约 2 次/秒；**非整页** |
+| `screenshot()` | ◐ | 仅可见区域；需前台；约 2 次/秒 |
+| `screenshot({fullPage:true})` | ◐（实验） | 滚动分块 + canvas 拼接；fixed/sticky 重复、慢、PNG only、需扩展页面 |
 | `on('console' / 'pageerror')` | ◐ | 监控注入 + 轮询，可能丢注入前的日志 |
 | `on('request' / 'response' / 'requestfinished' / 'requestfailed')` | ✅ | 只读元数据；`response.text()` 等抛 `UnsupportedError` |
 | `on('close')` | ✅ | |
@@ -207,7 +208,7 @@ tests/                Node 内置测试 + jsdom + fake chrome
 ## 测试
 
 ```bash
-npm test        # 110 个单元/集成测试（Node test runner + jsdom + fake chrome）
+npm test        # 168 个单元/集成测试（Node test runner + jsdom + fake chrome）
 npm run check   # 能力表与文档一致性
 ```
 

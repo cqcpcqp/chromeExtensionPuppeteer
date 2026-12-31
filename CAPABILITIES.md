@@ -40,6 +40,7 @@
 | `waitForSelector` / `waitForLoadState` / `waitForTimeout` | ✅ | |
 | `locator()` / `$()` / `$$()` | ✅ | |
 | `screenshot()` | ◐ | 仅可见区域、需前台 |
+| `screenshot({ fullPage: true })` | ◐（实验） | 滚动分块 + `captureVisibleTab` + canvas 拼接；fixed/sticky 会重复、慢（约 2 次/秒）、仅 PNG、需在扩展页面运行（SW 无 canvas） |
 | `cookies()` / `addCookies()` / `clearCookies()` | ✅ | |
 | `on('close' / 'load' / 'domcontentloaded' / 'console' / 'pageerror' / 'request' / 'response' / 'requestfailed')` | ✅/◐ | 网络事件只读元数据；console 可能丢注入前日志 |
 | `setRequestInterception()` / `route()` / `unroute()` | ❌ | 无 CDP Fetch 域；用 `requestRules()` 做**规则级**拦截 |

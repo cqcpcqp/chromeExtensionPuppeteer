@@ -10,6 +10,7 @@
 import { EventEmitter } from './events.js';
 import { RequestRules } from './request-rules.js';
 import { Frame } from './frame.js';
+import { fullPagePlan, stitchCaptures, decodeDataUrl } from './fullpage.js';
 import {
   ChromePwError,
   TimeoutError,
@@ -601,12 +602,74 @@ export class Page extends EventEmitter {
     await this.bringToFront();
     // Let the tab paint after activation before capturing.
     await sleep(options.settleMs ?? 60);
+    if (options.fullPage) return this._fullPageScreenshot(options);
     const format = options.format === 'jpeg' ? 'jpeg' : 'png';
     const dataUrl = await this.chrome.tabs.captureVisibleTab(undefined, {
       format,
       ...(format === 'jpeg' && options.quality !== undefined ? { quality: options.quality } : {}),
     });
     return { dataUrl, format, fullPage: false, visibleOnly: true };
+  }
+
+  /**
+   * Experimental full-page screenshot: scroll + captureVisibleTab + stitch.
+   * See src/fullpage.js for the caveats (fixed/sticky repetition, rate limits,
+   * no service-worker canvas, cross-origin iframes, PNG only).
+   * @param {{ maxTiles?: number, hideFixed?: boolean, settleMs?: number }} [options]
+   */
+  async _fullPageScreenshot(options = {}) {
+    const info = await this._executor.run(this.tabId, 'scrollInfo');
+    if (!info?.ok) throw new ChromePwError(`full-page screenshot failed: ${info?.reason ?? 'scrollInfo unavailable'}`);
+    const { scrollHeight, viewportHeight, originalX, originalY } = info;
+    if (scrollHeight <= viewportHeight) {
+      // Fits in one viewport: a normal capture is already the full page.
+      const dataUrl = await this.chrome.tabs.captureVisibleTab(undefined, { format: 'png' });
+      return { dataUrl, format: 'png', fullPage: true, visibleOnly: false, tiles: 1, stitched: false };
+    }
+    const plan = fullPagePlan({ scrollHeight, viewportHeight, maxTiles: options.maxTiles ?? 50 });
+    const images = [];
+    // Never rely on requestAnimationFrame alone: the extension page may be a
+    // background tab (hidden) while the target tab is in front, and hidden tabs
+    // do not receive animation frames.
+    const raf = () => new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      if (globalThis.requestAnimationFrame) requestAnimationFrame(finish);
+      setTimeout(finish, 80);
+    });
+    try {
+      for (let i = 0; i < plan.length; i++) {
+        const { scrollTo } = plan[i];
+        await this._executor.run(this.tabId, 'scrollTo', { x: originalX, y: scrollTo });
+        await raf();
+        await sleep(options.settleMs ?? 120);
+        const dataUrl = await this.chrome.tabs.captureVisibleTab(undefined, { format: 'png' });
+        images.push(await decodeDataUrl(dataUrl));
+      }
+      const result = await stitchCaptures(images, plan, {
+        viewportHeightCss: viewportHeight,
+        scrollHeightCss: scrollHeight,
+        canvasFactory: options.canvasFactory,
+      });
+      return {
+        dataUrl: result.dataUrl,
+        format: 'png',
+        fullPage: true,
+        visibleOnly: false,
+        width: result.width,
+        height: result.height,
+        tiles: result.tiles,
+        stitched: true,
+      };
+    } finally {
+      for (const bitmap of images) bitmap.close?.();
+      // Restore the page's original scroll position, best effort.
+      await this._executor.run(this.tabId, 'scrollTo', { x: originalX, y: originalY }).catch(() => {});
+    }
   }
 
   // -------------------------------------------------------------------------
