@@ -61,7 +61,7 @@
 | `textContent` / `innerText` / `innerHTML` / `getAttribute` / `inputValue` | ✅ | |
 | `isVisible` / `isEnabled` / `isChecked` / `count` / `boundingBox` | ✅ | |
 | `first` / `last` / `nth` / `waitFor` | ✅ | |
-| 拖拽 / 双击间隔 / 文件上传 | ❌/后续 | 文件上传可后续用 `DOM.setFileInputFiles` 等价物（无 CDP 时不可行，需换思路） |
+| 拖拽 / 文件上传 | ❌/后续 | 无 CDP `Input.dispatchDragEvent` / `DOM.setFileInputFiles`；后续需另寻扩展 API 方案 |
 
 ## 请求 / 响应
 
@@ -70,7 +70,7 @@
 | `request.url()/method()/headers()`、`response.status()/headers()` | ✅ | 来自 webRequest details |
 | `response.text()/json()/body()` | ❌ | webRequest 不提供响应体 |
 | `request.abort()/continue()/respond()` | ❌ | 无 blocking；后续 DNR 规则预置 |
-| `requestfinished` 事件 | ◐/后续 | 可用 webRequest onCompleted 映射 |
+| `requestfinished` 事件 | ✅ | 由 webRequest onCompleted 映射；无响应体 |
 
 ## AI 工具层
 

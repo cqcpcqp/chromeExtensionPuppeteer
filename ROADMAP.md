@@ -7,16 +7,16 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | P0 | 目标/路线图文档 | ✅ 完成 |
-| P1 | 工程脚手架（package.json、测试、目录、清理 MV2/RequireJS） | ⬜ 待办 |
-| P2 | 核心：EventEmitter、错误、能力表 | ⬜ 待办 |
-| P3 | 执行引擎：`chrome.scripting` 封装 + 页面侧 runtime | ⬜ 待办 |
-| P4 | 会话与导航：attach / Page / goto / 生命周期 | ⬜ 待办 |
-| P5 | 求值与内容：evaluate / content / title / url / console / pageerror | ⬜ 待办 |
-| P6 | Locator：自动等待 + 交互动作 | ⬜ 待办 |
-| P7 | 网络与 cookies：只读 request/response 事件、cookies、screenshot | ⬜ 待办 |
-| P8 | AI 层：snapshot + ref + tools | ⬜ 待办 |
-| P9 | MV3 Demo 扩展（side panel 操作台、自测页） | ⬜ 待办 |
-| P10 | 文档收尾：README、CAPABILITIES、发布检查 | ⬜ 待办 |
+| P1 | 工程脚手架（package.json、测试、目录、清理 MV2/RequireJS） | ✅ 完成 |
+| P2 | 核心：EventEmitter、错误、能力表 | ✅ 完成 |
+| P3 | 执行引擎：`chrome.scripting` 封装 + 页面侧 runtime | ✅ 完成 |
+| P4 | 会话与导航：attach / Page / goto / 生命周期 | ✅ 完成 |
+| P5 | 求值与内容：evaluate / content / title / url / console / pageerror | ✅ 完成 |
+| P6 | Locator：自动等待 + 交互动作 | ✅ 完成 |
+| P7 | 网络与 cookies：只读 request/response 事件、cookies、screenshot | ✅ 完成 |
+| P8 | AI 层：snapshot + ref + tools | ✅ 完成 |
+| P9 | MV3 Demo 扩展（side panel 操作台、自测页） | ✅ 完成 |
+| P10 | 文档收尾：README、CAPABILITIES、发布检查 | ✅ 完成 |
 | P11 | 后续：DNR 规则拦截、native messaging / MCP 桥、userScripts 可选路径 | ⬜ 未来 |
 
 ## P0 — 立项目标与路线图
@@ -28,99 +28,99 @@
 
 ## P1 — 工程脚手架
 
-- [ ] `package.json`（`type: module`、`npm test`、`npm run lint` 可选）
-- [ ] 目录：`src/`（库）、`ui/`（扩展界面）、`tests/`、`docs/`
-- [ ] 移除旧原型：`puppeteer/`、`static/require.js`、`background.html`、`config.js`（git 历史保留）
-- [ ] `.gitignore` 更新
-- [ ] 第一个可运行的空测试
+- [x] `package.json`（`type: module`、`npm test`、`npm run lint` 可选）
+- [x] 目录：`src/`（库）、`ui/`（扩展界面）、`tests/`、`docs/`
+- [x] 移除旧原型：`puppeteer/`、`static/require.js`、`background.html`、`config.js`（git 历史保留）
+- [x] `.gitignore` 更新
+- [x] 第一个可运行的空测试
 
 **验收**：`npm test` 可运行；仓库只保留新结构。
 
 ## P2 — 核心基础
 
-- [ ] `src/events.js`：正确 EventEmitter（多参数、once、off、removeAllListeners、waitFor、监听器异常不影响分发）
-- [ ] `src/errors.js`：`TimeoutError`、`UnsupportedError`、`StaleRefError`、`TargetClosedError`
-- [ ] `src/capabilities.js`：能力注册表（supported/degraded/unsupported）+ 文档生成入口
-- [ ] 单元测试
+- [x] `src/events.js`：正确 EventEmitter（多参数、once、off、removeAllListeners、waitFor、监听器异常不影响分发）
+- [x] `src/errors.js`：`TimeoutError`、`UnsupportedError`、`StaleRefError`、`TargetClosedError`
+- [x] `src/capabilities.js`：能力注册表（supported/degraded/unsupported）+ 文档生成入口
+- [x] 单元测试
 
 **验收**：覆盖 `once` 多次 emit、`on`+`once` 混用、`off` 精确移除、多参数传递。
 
 ## P3 — 执行引擎
 
-- [ ] `src/injected/runtime.js`：自包含页面侧函数（查询、动作、snapshot、monitor），通过 `globalThis` 上的 Symbol 保存状态
-- [ ] `src/executor.js`：`chrome.scripting.executeScript({ world: 'MAIN', func })` 封装，统一超时、错误序列化、参数校验、frame 支持
-- [ ] 注入函数不受页面 CSP 限制的验证（真实页面测试）
-- [ ] 单元测试（fake chrome + jsdom）
+- [x] `src/injected/runtime.js`：自包含页面侧函数（查询、动作、snapshot、monitor），通过 `globalThis` 上的 Symbol 保存状态
+- [x] `src/executor.js`：`chrome.scripting.executeScript({ world: 'MAIN', func })` 封装，统一超时、错误序列化、参数校验、frame 支持
+- [x] 注入函数不受页面 CSP 限制的验证（真实页面测试）
+- [x] 单元测试（fake chrome + jsdom）
 
 **验收**：可注入执行并拿回可序列化结果；页面错误变成带消息的 JS Error。
 
 ## P4 — 会话与导航
 
-- [ ] 全局监听器单例（tabs / webNavigation / webRequest 按 tabId 路由）
-- [ ] `attach()` / `pages()` / `newPage()` / `close()`；`Browser`/`Page` 结构
-- [ ] `goto` / `reload` / `goBack` / `goForward`
-- [ ] `waitUntil: load | domcontentloaded | networkidle`（networkidle 为近似实现并标注）
-- [ ] `close` 事件
-- [ ] 单元测试
+- [x] 全局监听器单例（tabs / webNavigation / webRequest 按 tabId 路由）
+- [x] `attach()` / `pages()` / `newPage()` / `close()`；`Browser`/`Page` 结构
+- [x] `goto` / `reload` / `goBack` / `goForward`
+- [x] `waitUntil: load | domcontentloaded | networkidle`（networkidle 为近似实现并标注）
+- [x] `close` 事件
+- [x] 单元测试
 
 **验收**：真实 tab 上 `goto` 等到正确状态再 resolve；超时抛 `TimeoutError`。
 
 ## P5 — 求值与页面信息
 
-- [ ] `evaluate(fn, arg)`（MAIN world，支持 Promise、可序列化参数/返回值）
-- [ ] `url()` / `title()` / `content()`
-- [ ] `console` / `pageerror` 事件（监控注入 + 轮询缓冲；注明可能丢页面最早日志）
-- [ ] 单元测试
+- [x] `evaluate(fn, arg)`（MAIN world，支持 Promise、可序列化参数/返回值）
+- [x] `url()` / `title()` / `content()`
+- [x] `console` / `pageerror` 事件（监控注入 + 轮询缓冲；注明可能丢页面最早日志）
+- [x] 单元测试
 
 **验收**：evaluate 可读写页面变量；console/pageerror 可收到。
 
 ## P6 — Locator
 
-- [ ] 选择器：CSS、`text=`、`role=`、`ref=`（aria ref）、`:has-text()`、`:visible`（由注入 runtime 解析）
-- [ ] 自动等待（可见/可操作/超时重试，参考 Playwright 的 actionability 近似）
-- [ ] 动作：`click`、`fill`、`type`/`pressSequentially`、`press`、`hover`、`check`/`uncheck`、`selectOption`、`focus`、`scrollIntoViewIfNeeded`
-- [ ] 读取：`textContent`、`innerText`、`innerHTML`、`getAttribute`、`inputValue`、`isVisible`、`isEnabled`、`isChecked`、`count`、`boundingBox`
-- [ ] `first` / `last` / `nth`、`waitFor`
-- [ ] 合成事件说明与返回/日志提示（`isTrusted=false`）
-- [ ] jsdom 单元测试
+- [x] 选择器：CSS、`text=`、`role=`、`ref=`（aria ref）、`:has-text()`、`:visible`（由注入 runtime 解析）
+- [x] 自动等待（可见/可操作/超时重试，参考 Playwright 的 actionability 近似）
+- [x] 动作：`click`、`fill`、`type`/`pressSequentially`、`press`、`hover`、`check`/`uncheck`、`selectOption`、`focus`、`scrollIntoViewIfNeeded`
+- [x] 读取：`textContent`、`innerText`、`innerHTML`、`getAttribute`、`inputValue`、`isVisible`、`isEnabled`、`isChecked`、`count`、`boundingBox`
+- [x] `first` / `last` / `nth`、`waitFor`
+- [x] 合成事件说明与返回/日志提示（`isTrusted=false`）
+- [x] jsdom 单元测试
 
 **验收**：在真实 DOM 上 fill 能触发 React/Vue 的受控输入（native setter + input 事件）；click 触发业务 handler。
 
 ## P7 — 网络、cookies、截图
 
-- [ ] `request` / `response` / `requestfailed` 只读事件（webRequest 元数据包装为 Request/Response 对象）
-- [ ] `page.cookies()` / `addCookies()` / `clearCookies()`（`chrome.cookies`）
-- [ ] `screenshot()`（`tabs.captureVisibleTab`，仅可见区域，降级说明）
-- [ ] 单元测试
+- [x] `request` / `response` / `requestfailed` 只读事件（webRequest 元数据包装为 Request/Response 对象）
+- [x] `page.cookies()` / `addCookies()` / `clearCookies()`（`chrome.cookies`）
+- [x] `screenshot()`（`tabs.captureVisibleTab`，仅可见区域，降级说明）
+- [x] 单元测试
 
 **验收**：事件载荷具备 `url()/method()/headers()/status()` 等；screenshot 返回 data URL。
 
 ## P8 — AI 工具层
 
-- [ ] `page.snapshot()`：可访问性语义树（role/name/state/level）+ ref，token 可控、可裁剪
-- [ ] `page.ref('e5')` / `locator('ref=e5')` 动作
-- [ ] `src/ai/tools.js`：`listTools()` + `callTool(name, args)`，JSON Schema，对齐 MCP 工具形态
-- [ ] 工具集：导航、snapshot、click、fill、type、press、wait、evaluate、screenshot、tab 管理、前进/后退/刷新
-- [ ] stale ref / hidden / timeout 的明确错误信息
-- [ ] 单元测试（snapshot 树 + 工具分发）
+- [x] `page.snapshot()`：可访问性语义树（role/name/state/level）+ ref，token 可控、可裁剪
+- [x] `page.ref('e5')` / `locator('ref=e5')` 动作
+- [x] `src/ai/tools.js`：`listTools()` + `callTool(name, args)`，JSON Schema，对齐 MCP 工具形态
+- [x] 工具集：导航、snapshot、click、fill、type、press、wait、evaluate、screenshot、tab 管理、前进/后退/刷新
+- [x] stale ref / hidden / timeout 的明确错误信息
+- [x] 单元测试（snapshot 树 + 工具分发）
 
 **验收**：仅凭 snapshot 文本 + ref 即可完成“打开页面 → 填表 → 点击 → 读结果”的 Agent 循环。
 
 ## P9 — MV3 Demo 扩展
 
-- [ ] `manifest.json`（MV3，无 `debugger`，权限最小化）
-- [ ] `background.js`（service worker，import 库；`chrome.sidePanel` 打开）
-- [ ] side panel 操作台：当前 tab 信息、goto、snapshot 展示、点 ref、fill、evaluate、事件日志、工具调用面板
-- [ ] 自测页：真实 Chrome 中一键跑核心用例并展示结果
-- [ ] 加载说明
+- [x] `manifest.json`（MV3，无 `debugger`，权限最小化）
+- [x] `background.js`（service worker，import 库；`chrome.sidePanel` 打开）
+- [x] side panel 操作台：当前 tab 信息、goto、snapshot 展示、点 ref、fill、evaluate、事件日志、工具调用面板
+- [x] 自测页：真实 Chrome 中一键跑核心用例并展示结果
+- [x] 加载说明
 
 **验收**：Chrome 159 加载 unpacked 成功；无调试提示条；自测通过。
 
 ## P10 — 文档收尾
 
-- [ ] README 重写：定位、为什么不用 CDP、快速开始、API 示例、限制、AI 用法、目录结构
-- [ ] `CAPABILITIES.md` 与 `src/capabilities.js` 一致
-- [ ] 示例脚本
+- [x] README 重写：定位、为什么不用 CDP、快速开始、API 示例、限制、AI 用法、目录结构
+- [x] `CAPABILITIES.md` 与 `src/capabilities.js` 一致
+- [x] 示例脚本
 - [ ] 版本 0.1.0 tag（可选）
 
 ## P11 — 未来（不阻塞 v0.1）

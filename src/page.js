@@ -257,6 +257,12 @@ export class Page extends EventEmitter {
     });
   }
 
+  /** Wait for a fixed amount of time (Playwright's waitForTimeout). */
+  async waitForTimeout(ms) {
+    this._assertOpen();
+    await sleep(Math.max(0, Number(ms) || 0));
+  }
+
   /** Wait for the document readyState in the top frame. */
   async waitForLoadState(state = 'load', options = {}) {
     this._assertOpen();

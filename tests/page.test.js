@@ -247,3 +247,11 @@ test('NetworkTracker resolves networkidle navigation after load when quiet', asy
   await page.goto('https://idle.test/', { waitUntil: 'networkidle', timeout: 500 });
   assert.equal(await page.url(), 'https://idle.test/');
 });
+
+test('waitForTimeout resolves after the given delay', async (t) => {
+  const { browser } = await setup(t);
+  const page = await browser.newPage();
+  const started = Date.now();
+  await page.waitForTimeout(40);
+  assert.ok(Date.now() - started >= 35);
+});
